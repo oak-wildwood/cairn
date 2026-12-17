@@ -149,6 +149,19 @@ export interface PersistedState {
                               // on load rather than rejecting it
   parts: Part[];
   connections: Connection[];
+  ownerName?: string;
+  groups?: PartGroup[];      // optional, so no schemaVersion bump: absent means
+                              // "no groups", which is what every older blob means
+}
+
+// A team of parts that work together, e.g. several managers guarding one exile.
+// Membership lives on the group, so a part can be in any number of them.
+// Drawn as an open halo arc over each member, in the group's palette colour.
+export interface PartGroup {
+  id: string;
+  name: string;
+  color: GroupColor;         // key of theme.ts's GROUP_COLORS, not free hex
+  memberIds: string[];       // Part.ids; never "self"
 }
 ```
 

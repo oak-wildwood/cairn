@@ -1,7 +1,22 @@
 <script lang="ts">
-  import { nodeStrokeDashArray, partCaption, polarToPoint, wrapLabel } from "../layout";
-  import { ACTIVE_TOGGLE, HANDLE, isLowDefinition, NODE, ROLES } from "../theme";
-  import type { Part, Point } from "../types";
+  import {
+    groupRings,
+    haloArcPath,
+    nodeStrokeDashArray,
+    partCaption,
+    polarToPoint,
+    wrapLabel,
+  } from "../layout";
+  import {
+    ACTIVE_TOGGLE,
+    GROUP_COLORS,
+    GROUP_HALO,
+    HANDLE,
+    isLowDefinition,
+    NODE,
+    ROLES,
+  } from "../theme";
+  import type { Part, PartGroup, Point } from "../types";
   import ActiveBadge from "./ActiveBadge.svelte";
 
   interface Props {
@@ -22,11 +37,14 @@
     /** False on a phone: the node can't be dragged and has no connection
      * handles. Tapping it and its active badge still work. */
     editable?: boolean;
+    /** The groups this part belongs to, in the map's group order. */
+    memberOf?: readonly PartGroup[];
   }
 
   const {
     part,
     position,
+    memberOf = [],
     selected,
     onselect,
     onmove,
@@ -223,8 +241,12 @@
     return Math.max(NODE.minLabelSize, Math.min(NODE.labelSize, fitted));
   });
   const meta = $derived(partCaption(part).toUpperCase());
+  const rings = $derived(groupRings(part.id, memberOf));
   const ariaLabel = $derived(
-    `${part.name}, ${partCaption(part)}`.replaceAll(" · ", ", "),
+    [
+      `${part.name}, ${partCaption(part)}`.replaceAll(" · ", ", "),
+      ...memberOf.map((group) => `in group ${group.name}`),
+    ].join(", "),
   );
 
   /** Centre a one- or two-line label on the node's midline. */
@@ -255,6 +277,20 @@
   onpointerup={handlePointerUp}
   onpointercancel={handlePointerUp}
 >
+  <!-- Group halos: one open arc per group, drawn first so everything else
+       on the node sits over them. -->
+  {#each rings as ring (ring.groupId)}
+    <path
+      class="halo"
+      d={haloArcPath(ring.radius)}
+      fill="none"
+      stroke={GROUP_COLORS[ring.color].color}
+      stroke-width={GROUP_HALO.ringWidth}
+      stroke-linecap="round"
+      opacity={GROUP_HALO.opacity}
+    />
+  {/each}
+
   {#if dropTarget}
     <!-- Ring marking this node as somewhere the in-flight connector can land. -->
     <circle
@@ -396,6 +432,12 @@
 
   .handle {
     cursor: crosshair;
+  }
+
+  /* Decorative: the halo is outside the node's own circle, and grabbing it
+     would start a drag from somewhere that doesn't look like the node. */
+  .halo {
+    pointer-events: none;
   }
 
   .active-toggle {

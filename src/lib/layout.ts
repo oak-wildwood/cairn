@@ -1,5 +1,5 @@
 import { scalePoint } from "d3-scale";
-import { CONNECTION, isLowDefinition, NODE, VIEWBOX } from "./theme";
+import { CONNECTION, GROUP_HALO, isLowDefinition, NODE, VIEWBOX } from "./theme";
 import type { ConnectorColorKey } from "./theme";
 import { SELF_ID } from "./types";
 import type {
@@ -7,7 +7,9 @@ import type {
   ConnectionStyle,
   EndpointId,
   EndpointRole,
+  GroupColor,
   Part,
+  PartGroup,
   Point,
   SectorRole,
 } from "./types";
@@ -390,11 +392,13 @@ export function partCaption(part: Pick<Part, "role" | "status" | "active">): str
   return segments.join(" · ");
 }
 
-/** The legend's three filters, bundled — see `MapStore`'s fields of the same names. */
+/** The legend's four filters, bundled — see `MapStore`'s fields of the same names. */
 export interface MapFilters {
   activeFilter: SectorRole | null;
   activeOnlyFilter: boolean;
   tagFilter: readonly string[];
+  /** A `PartGroup.id`, or null for no group filter. */
+  groupFilter: string | null;
 }
 
 /**
@@ -420,6 +424,7 @@ export function survivesFilters(
   role: Part["role"],
   active: boolean,
   feelings: readonly string[],
+  groupIds: readonly string[],
   filters: MapFilters,
 ): boolean {
   const survivesRole = filters.activeFilter === null || role === filters.activeFilter;
@@ -427,7 +432,61 @@ export function survivesFilters(
   const survivesTags =
     filters.tagFilter.length === 0 ||
     feelings.some((tag) => filters.tagFilter.includes(tag));
-  return survivesRole && survivesActive && survivesTags;
+  const survivesGroup =
+    filters.groupFilter === null || groupIds.includes(filters.groupFilter);
+  return survivesRole && survivesActive && survivesTags && survivesGroup;
+}
+
+/**
+ * The groups a part belongs to, in the map's own group order — the order the
+ * legend lists them in, so the innermost halo ring is always the group listed
+ * first.
+ */
+export function groupsForPart(
+  partId: string,
+  groups: readonly PartGroup[],
+): PartGroup[] {
+  return groups.filter((group) => group.memberIds.includes(partId));
+}
+
+/**
+ * The SVG path for one halo arc of the given radius, centred on the node's
+ * own origin. It runs clockwise from `180 + gapDeg` over the top to
+ * `180 - gapDeg`, leaving the bottom open for the caption.
+ */
+export function haloArcPath(radius: number): string {
+  const start = polarToPoint(180 + GROUP_HALO.gapDeg, radius);
+  const end = polarToPoint(180 - GROUP_HALO.gapDeg, radius);
+  // The drawn span is 360 - 2 * gapDeg, which is over 180 for any gap under
+  // 90, so it is always the large arc; sweep 1 is clockwise on screen.
+  return `M ${start.x} ${start.y} A ${radius} ${radius} 0 1 1 ${end.x} ${end.y}`;
+}
+
+/** One halo ring around a group member: which group, and how far out. */
+export interface GroupRing {
+  groupId: string;
+  color: GroupColor;
+  radius: number;
+}
+
+/**
+ * The halo rings drawn around a part, one per group it belongs to, stepping
+ * outward from `GROUP_HALO.firstRingRadius`. Capped at `GROUP_HALO.maxRings`:
+ * any further ring would run into the caption beneath the node, so a part in
+ * more groups than that shows the first few here and lists the rest in its
+ * detail panel.
+ */
+export function groupRings(
+  partId: string,
+  groups: readonly PartGroup[],
+): GroupRing[] {
+  return groupsForPart(partId, groups)
+    .slice(0, GROUP_HALO.maxRings)
+    .map((group, index) => ({
+      groupId: group.id,
+      color: group.color,
+      radius: GROUP_HALO.firstRingRadius + index * GROUP_HALO.ringSpacing,
+    }));
 }
 
 /**

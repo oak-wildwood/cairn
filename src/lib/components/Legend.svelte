@@ -1,8 +1,9 @@
 <script lang="ts">
   import FeelingsMultiSelect from "./FeelingsMultiSelect.svelte";
+  import GroupsFilter from "./GroupsFilter.svelte";
   import { feelingCounts } from "../feelings";
   import { ROLES, SECTOR_ROLES } from "../theme";
-  import type { Part, SectorRole } from "../types";
+  import type { Part, PartGroup, SectorRole } from "../types";
 
   /** `null` is "All parts" — no role filter applied. */
   export type Filter = SectorRole | null;
@@ -19,6 +20,12 @@
     tagFilter?: readonly string[];
     /** Replaces the whole tag selection. */
     onTagFilterChange?: (tags: string[]) => void;
+    groups?: readonly PartGroup[];
+    /** A `PartGroup.id`, or null for no group filter. */
+    groupFilter?: string | null;
+    onGroupFilter?: (groupId: string | null) => void;
+    onEditGroup?: (groupId: string) => void;
+    onCreateGroup?: () => void;
   }
 
   const {
@@ -29,6 +36,11 @@
     onToggleActiveOnly,
     tagFilter = [],
     onTagFilterChange,
+    groups = [],
+    groupFilter = null,
+    onGroupFilter,
+    onEditGroup,
+    onCreateGroup,
   }: Props = $props();
 
   const counts = $derived(
@@ -197,6 +209,14 @@
       dropDirection="up"
     />
   </div>
+
+  <GroupsFilter
+    {groups}
+    {groupFilter}
+    onFilter={(groupId) => onGroupFilter?.(groupId)}
+    onEdit={(groupId) => onEditGroup?.(groupId)}
+    onCreate={() => onCreateGroup?.()}
+  />
 </div>
 
 <style>

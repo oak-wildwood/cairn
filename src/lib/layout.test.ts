@@ -8,6 +8,9 @@ import {
   connectionStyle,
   connectorCurve,
   connectorMarkerEnd,
+  groupRings,
+  groupsForPart,
+  haloArcPath,
   nodeStrokeDashArray,
   partCaption,
   pointToBearing,
@@ -17,11 +20,11 @@ import {
   survivesFilters,
   wrapLabel,
 } from "./layout";
-import { CONNECTION, CONNECTOR_COLORS, NODE, VIEWBOX } from "./theme";
+import { CONNECTION, CONNECTOR_COLORS, GROUP_HALO, NODE, VIEWBOX } from "./theme";
 import type { ConnectorColorKey } from "./theme";
 import { SELF_ID } from "./types";
 import type { Point } from "./types";
-import { makePart } from "./testParts";
+import { makeGroup, makePart } from "./testParts";
 
 describe("polarToPoint", () => {
   it("puts 0 degrees due north of Self (negative y, per the SVG convention)", () => {
@@ -256,29 +259,41 @@ describe("partCaption", () => {
 });
 
 describe("survivesFilters", () => {
-  const noFilters = { activeFilter: null, activeOnlyFilter: false, tagFilter: [] };
+  const noFilters = {
+    activeFilter: null,
+    activeOnlyFilter: false,
+    tagFilter: [],
+    groupFilter: null,
+  };
 
   it("passes everything when no filter is set", () => {
-    expect(survivesFilters("manager", false, [], noFilters)).toBe(true);
+    expect(survivesFilters("manager", false, [], [], noFilters)).toBe(true);
   });
 
   it("filters by role", () => {
     const filters = { ...noFilters, activeFilter: "manager" as const };
-    expect(survivesFilters("manager", false, [], filters)).toBe(true);
-    expect(survivesFilters("exile", false, [], filters)).toBe(false);
+    expect(survivesFilters("manager", false, [], [], filters)).toBe(true);
+    expect(survivesFilters("exile", false, [], [], filters)).toBe(false);
   });
 
   it("filters by active-only", () => {
     const filters = { ...noFilters, activeOnlyFilter: true };
-    expect(survivesFilters("manager", true, [], filters)).toBe(true);
-    expect(survivesFilters("manager", false, [], filters)).toBe(false);
+    expect(survivesFilters("manager", true, [], [], filters)).toBe(true);
+    expect(survivesFilters("manager", false, [], [], filters)).toBe(false);
   });
 
   it("ORs tags against each other, but requires at least one match", () => {
     const filters = { ...noFilters, tagFilter: ["shame", "grief"] };
-    expect(survivesFilters("manager", false, ["shame"], filters)).toBe(true);
-    expect(survivesFilters("manager", false, ["joy"], filters)).toBe(false);
-    expect(survivesFilters("manager", false, [], filters)).toBe(false);
+    expect(survivesFilters("manager", false, ["shame"], [], filters)).toBe(true);
+    expect(survivesFilters("manager", false, ["joy"], [], filters)).toBe(false);
+    expect(survivesFilters("manager", false, [], [], filters)).toBe(false);
+  });
+
+  it("filters by group membership", () => {
+    const filters = { ...noFilters, groupFilter: "g1" };
+    expect(survivesFilters("manager", false, [], ["g2", "g1"], filters)).toBe(true);
+    expect(survivesFilters("manager", false, [], ["g2"], filters)).toBe(false);
+    expect(survivesFilters("manager", false, [], [], filters)).toBe(false);
   });
 
   it("requires every active filter to pass at once", () => {
@@ -286,12 +301,110 @@ describe("survivesFilters", () => {
       activeFilter: "manager" as const,
       activeOnlyFilter: true,
       tagFilter: ["shame"],
+      groupFilter: "g1",
     };
-    expect(survivesFilters("manager", true, ["shame"], filters)).toBe(true);
+    expect(survivesFilters("manager", true, ["shame"], ["g1"], filters)).toBe(true);
     // Right role and tag, but not active.
-    expect(survivesFilters("manager", false, ["shame"], filters)).toBe(false);
+    expect(survivesFilters("manager", false, ["shame"], ["g1"], filters)).toBe(false);
     // Active and tagged, but wrong role.
-    expect(survivesFilters("exile", true, ["shame"], filters)).toBe(false);
+    expect(survivesFilters("exile", true, ["shame"], ["g1"], filters)).toBe(false);
+    // Right role, active and tagged, but not in the group.
+    expect(survivesFilters("manager", true, ["shame"], ["g2"], filters)).toBe(false);
+  });
+});
+
+describe("groupsForPart", () => {
+  const groups = [
+    makeGroup({ id: "g1", memberIds: ["b"] }),
+    makeGroup({ id: "g2", memberIds: ["a", "b"] }),
+    makeGroup({ id: "g3", memberIds: ["a"] }),
+  ];
+
+  it("returns the groups naming the part, in the map's group order", () => {
+    expect(groupsForPart("a", groups).map((group) => group.id)).toEqual(["g2", "g3"]);
+  });
+
+  it("returns none for a part in no group", () => {
+    expect(groupsForPart("c", groups)).toEqual([]);
+  });
+});
+
+describe("haloArcPath", () => {
+  function parse(path: string) {
+    const match = path.match(
+      /^M (\S+) (\S+) A (\S+) (\S+) 0 (\d) (\d) (\S+) (\S+)$/,
+    );
+    if (!match) throw new Error(`unexpected path: ${path}`);
+    const [, x1, y1, rx, ry, large, sweep, x2, y2] = match;
+    return {
+      start: { x: Number(x1), y: Number(y1) },
+      end: { x: Number(x2), y: Number(y2) },
+      rx: Number(rx),
+      ry: Number(ry),
+      large,
+      sweep,
+    };
+  }
+
+  it("opens at the bottom, where the caption sits, and runs over the top", () => {
+    const arc = parse(haloArcPath(60));
+    // Starts lower-left and ends lower-right, both below the node's centre
+    // (positive y), and mirror images of each other across the vertical.
+    expect(arc.start.x).toBeLessThan(0);
+    expect(arc.start.y).toBeGreaterThan(0);
+    expect(arc.end.x).toBeCloseTo(-arc.start.x);
+    expect(arc.end.y).toBeCloseTo(arc.start.y);
+    // Large arc, clockwise: the long way round, over the top.
+    expect(arc.large).toBe("1");
+    expect(arc.sweep).toBe("1");
+  });
+
+  it("leaves a gap of gapDeg either side of due south", () => {
+    const { start, rx, ry } = parse(haloArcPath(60));
+    expect(rx).toBe(60);
+    expect(ry).toBe(60);
+    expect(Math.hypot(start.x, start.y)).toBeCloseTo(60);
+    // Angle of the start point off due south.
+    const offSouth = (Math.atan2(-start.x, start.y) * 180) / Math.PI;
+    expect(offSouth).toBeCloseTo(GROUP_HALO.gapDeg);
+  });
+});
+
+describe("groupRings", () => {
+  it("steps each ring outward from the first by the ring spacing", () => {
+    const groups = [
+      makeGroup({ id: "g1", color: "sage", memberIds: ["a"] }),
+      makeGroup({ id: "g2", color: "violet", memberIds: ["a"] }),
+    ];
+    expect(groupRings("a", groups)).toEqual([
+      { groupId: "g1", color: "sage", radius: GROUP_HALO.firstRingRadius },
+      {
+        groupId: "g2",
+        color: "violet",
+        radius: GROUP_HALO.firstRingRadius + GROUP_HALO.ringSpacing,
+      },
+    ]);
+  });
+
+  it("starts outside the node's stroke and its selected ring", () => {
+    const [ring] = groupRings("a", [makeGroup({ memberIds: ["a"] })]);
+    // PartNode draws the selected / drop-target ring at NODE.radius + 9.
+    expect(ring.radius - GROUP_HALO.ringWidth / 2).toBeGreaterThan(NODE.radius + 9);
+  });
+
+  it("draws no more than maxRings, keeping the first groups", () => {
+    const groups = Array.from({ length: GROUP_HALO.maxRings + 2 }, (_, index) =>
+      makeGroup({ id: `g${index}`, memberIds: ["a"] }),
+    );
+    const rings = groupRings("a", groups);
+    expect(rings).toHaveLength(GROUP_HALO.maxRings);
+    expect(rings.map((ring) => ring.groupId)).toEqual(
+      groups.slice(0, GROUP_HALO.maxRings).map((group) => group.id),
+    );
+  });
+
+  it("draws nothing for a part in no group", () => {
+    expect(groupRings("a", [makeGroup({ memberIds: ["b"] })])).toEqual([]);
   });
 });
 

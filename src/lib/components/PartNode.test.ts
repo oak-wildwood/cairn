@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import { makePart } from "../testParts";
-import type { Part, PartRole } from "../types";
+import { makeGroup, makePart } from "../testParts";
+import { GROUP_COLORS } from "../theme";
+import type { Part, PartGroup, PartRole } from "../types";
 import PartNode from "./PartNode.svelte";
 
 /**
@@ -84,5 +85,49 @@ describe("PartNode stroke dash", () => {
         expect(nodeDash(makePart({ role, status, active: true }))).toBeNull();
       }
     }
+  });
+});
+
+describe("PartNode group halos", () => {
+  function renderWithGroups(memberOf: readonly PartGroup[]): HTMLElement {
+    const { container } = render(PartNode, {
+      props: {
+        part: makePart({ id: "a", name: "The Fixer" }),
+        position: { x: 0, y: 0 },
+        selected: false,
+        onselect: noop,
+        onmove: noop,
+        onconnectstart: noop,
+        ontoggleactive: noop,
+        dropTarget: false,
+        drawing: false,
+        memberOf,
+      },
+    });
+    return container;
+  }
+
+  it("draws one halo per group, in that group's colour", () => {
+    const container = renderWithGroups([
+      makeGroup({ id: "g1", color: "sage", memberIds: ["a"] }),
+      makeGroup({ id: "g2", color: "violet", memberIds: ["a"] }),
+    ]);
+    const halos = [...container.querySelectorAll("path.halo")];
+    expect(halos.map((halo) => halo.getAttribute("stroke"))).toEqual([
+      GROUP_COLORS.sage.color,
+      GROUP_COLORS.violet.color,
+    ]);
+  });
+
+  it("draws no halo for a part in no group", () => {
+    expect(renderWithGroups([]).querySelectorAll("path.halo")).toHaveLength(0);
+  });
+
+  it("names its groups to assistive technology", () => {
+    const container = renderWithGroups([
+      makeGroup({ id: "g1", name: "Guards", memberIds: ["a"] }),
+    ]);
+    const label = container.querySelector("g.node")?.getAttribute("aria-label");
+    expect(label).toBe("The Fixer, manager, in group Guards");
   });
 });

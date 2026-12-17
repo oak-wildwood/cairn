@@ -3,6 +3,7 @@
     computeLayout,
     computeViewBox,
     connectionEdgeKey,
+    groupsForPart,
     reciprocalConnectionIds,
     survivesFilters,
   } from "../layout";
@@ -31,6 +32,7 @@
     Connection,
     EndpointId,
     Part,
+    PartGroup,
     Point,
     SectorRole,
   } from "../types";
@@ -60,6 +62,10 @@
     activeOnlyFilter: boolean;
     /** The tags the legend is filtering to. Empty means no tag filter. */
     tagFilter: readonly string[];
+    /** The map's groups, drawn as halos round their members. */
+    groups?: readonly PartGroup[];
+    /** The group the legend is filtering to, or null for none. */
+    groupFilter?: string | null;
     /**
      * False on a phone: parts can't be dragged, connections can't be drawn,
      * and a connection's label is read-only. Each is a pointer gesture too
@@ -93,6 +99,8 @@
     activeFilter,
     activeOnlyFilter,
     tagFilter,
+    groups = [],
+    groupFilter = null,
     editable = true,
     element = $bindable(null),
   }: Props = $props();
@@ -576,7 +584,16 @@
    * `survives` runs once per part and twice per connection, and the three
    * filters are the same for every one of those calls in a given render.
    */
-  const currentFilters = $derived({ activeFilter, activeOnlyFilter, tagFilter });
+  const currentFilters = $derived({ activeFilter, activeOnlyFilter, tagFilter, groupFilter });
+
+  /** Each part's groups, worked out once per render rather than per call. */
+  const groupsByPart = $derived(
+    new Map(parts.map((part) => [part.id, groupsForPart(part.id, groups)])),
+  );
+
+  function groupIdsOf(id: EndpointId): string[] {
+    return (groupsByPart.get(id) ?? []).map((group) => group.id);
+  }
 
   /**
    * Whether an endpoint survives the current filters.
@@ -592,12 +609,13 @@
    * a manager, firefighter or exile.
    */
   function survives(
+    id: EndpointId,
     role: Part["role"] | typeof SELF_ID,
     active: boolean,
     tags: readonly string[],
   ): boolean {
     if (role === SELF_ID) return true;
-    return survivesFilters(role, active, tags, currentFilters);
+    return survivesFilters(role, active, tags, groupIdsOf(id), currentFilters);
   }
 
   /**
@@ -787,8 +805,18 @@
       class="filterable"
       data-tour={entry.connection.id === TOUR_CONNECTION_ID ? "connection" : undefined}
       opacity={fade(
-        survives(entry.source.role, entry.source.active, entry.source.feelings) &&
-          survives(entry.target.role, entry.target.active, entry.target.feelings),
+        survives(
+          entry.connection.sourceId,
+          entry.source.role,
+          entry.source.active,
+          entry.source.feelings,
+        ) &&
+          survives(
+            entry.connection.targetId,
+            entry.target.role,
+            entry.target.active,
+            entry.target.feelings,
+          ),
       )}
     >
       <ConnectionPath
@@ -834,10 +862,11 @@
     {#if position}
       <g
         class="filterable"
-        opacity={fade(survives(part.role, part.active, part.feelings))}
+        opacity={fade(survives(part.id, part.role, part.active, part.feelings))}
       >
         <PartNode
           {part}
+          memberOf={groupsByPart.get(part.id) ?? []}
           {position}
           selected={part.id === selectedPartId}
           dropTarget={dropTargetId === part.id}

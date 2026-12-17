@@ -8,6 +8,8 @@
   import type { ExportPdfScope } from "./lib/components/ExportPdfScopeModal.svelte";
   import Toast from "./lib/components/Toast.svelte";
   import ExportProgressModal from "./lib/components/ExportProgressModal.svelte";
+  import GroupModal from "./lib/components/GroupModal.svelte";
+  import { groupsForPart } from "./lib/layout";
   import Legend from "./lib/components/Legend.svelte";
   import PartDetailPanel from "./lib/components/PartDetailPanel.svelte";
   import PartModal from "./lib/components/PartModal.svelte";
@@ -244,6 +246,7 @@
       restoredMap.parts,
       restoredMap.connections,
       restoredMap.ownerName ?? "",
+      restoredMap.groups ?? [],
     );
     saveState(snapshotState());
     const count = restoredMap.parts.length;
@@ -252,6 +255,22 @@
       text: `Restored ${count} ${count === 1 ? "part" : "parts"} from ${file.name}.`,
     };
   }
+
+  /**
+   * The group modal's target: a new group (with any members to start
+   * ticked), an existing one, or null when closed. Local to App rather than
+   * in the store, like `startingFresh`: it's which dialog is open, not
+   * anything about the map.
+   */
+  let editingGroup = $state<
+    { kind: "new"; memberIds: string[] } | { kind: "existing"; id: string } | null
+  >(null);
+
+  const editingGroupTarget = $derived.by(() => {
+    const target = editingGroup;
+    if (target?.kind !== "existing") return null;
+    return store.groups.find((group) => group.id === target.id) ?? null;
+  });
 
   let startingFresh = $state(false);
   let showingDataInfo = $state(false);
@@ -455,6 +474,8 @@
           activeFilter={store.activeFilter}
           activeOnlyFilter={store.activeOnlyFilter}
           tagFilter={store.tagFilter}
+          groups={store.groups}
+          groupFilter={store.groupFilter}
           editable={!phone.matches}
         />
         {#if fileNotice}
@@ -477,6 +498,9 @@
           ondelete={(id) => store.deletePart(id)}
           onfeelings={(id, feelings) => store.setFeelings(id, feelings)}
           ontoggleactive={(id) => store.toggleActive(id)}
+          memberOf={groupsForPart(selected.id, store.groups)}
+          onnewgroup={(id) => (editingGroup = { kind: "new", memberIds: [id] })}
+          oneditgroup={(id) => (editingGroup = { kind: "existing", id })}
           brand={compactBrand}
         />
       {/if}
@@ -494,6 +518,11 @@
         onToggleActiveOnly={() => store.toggleActiveOnlyFilter()}
         tagFilter={store.tagFilter}
         onTagFilterChange={(tags) => store.setTagFilter(tags)}
+        groups={store.groups}
+        groupFilter={store.groupFilter}
+        onGroupFilter={(groupId) => store.setGroupFilter(groupId)}
+        onEditGroup={(id) => (editingGroup = { kind: "existing", id })}
+        onCreateGroup={() => (editingGroup = { kind: "new", memberIds: [] })}
       />
       <!-- Balances `.footer-note`'s width so `Legend` stays centered, the
            same job the old empty spacer did — but the classic bottom-right
@@ -534,6 +563,27 @@
         const target = store.editing;
         if (target?.kind === "existing") store.updatePart(target.id, draft);
         else store.addPart(draft);
+      }}
+    />
+  {/key}
+{/if}
+
+{#if editingGroup}
+  {#key editingGroup}
+    <GroupModal
+      group={editingGroupTarget}
+      parts={store.parts}
+      initialMemberIds={editingGroup.kind === "new" ? editingGroup.memberIds : []}
+      oncancel={() => (editingGroup = null)}
+      ondelete={(id) => {
+        store.deleteGroup(id);
+        editingGroup = null;
+      }}
+      onsubmit={(draft) => {
+        const target = editingGroup;
+        if (target?.kind === "existing") store.updateGroup(target.id, draft);
+        else store.addGroup(draft.name, draft.color, draft.memberIds);
+        editingGroup = null;
       }}
     />
   {/key}
