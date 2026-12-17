@@ -1,3 +1,4 @@
+import { emptyClinicianNotes } from "./clinicianNotes";
 import type { Part } from "./types";
 
 /**
@@ -20,6 +21,7 @@ export function makePart(overrides: Partial<Part> = {}): Part {
     notes: "",
     status: "",
     active: false,
+    clinicianNotes: emptyClinicianNotes(),
     x: null,
     y: null,
     ...overrides,

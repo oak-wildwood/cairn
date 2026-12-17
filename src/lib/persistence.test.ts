@@ -9,6 +9,7 @@ import {
 } from "./persistence";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
 import type { Connection, PersistedState } from "./types";
+import { emptyClinicianNotes } from "./clinicianNotes";
 import { makePart } from "./testParts";
 
 function validState(overrides: Partial<PersistedState> = {}): PersistedState {
@@ -212,6 +213,37 @@ describe("parseMap", () => {
     it("rejects ownerName present but not a string", () => {
       const state = { ...emptyState(), ownerName: 42 as never };
       expect(parseMap(JSON.stringify(state))).toBeNull();
+    });
+  });
+
+  describe("clinician notes", () => {
+    it("reads a part saved before clinician notes existed as having none", () => {
+      const { clinicianNotes: _notes, ...withoutNotes } = makePart({ id: "a" });
+      const result = parseMap(JSON.stringify(emptyState({ parts: [withoutNotes as never] })));
+      expect(result?.parts[0].clinicianNotes).toEqual(emptyClinicianNotes());
+    });
+
+    it("keeps recorded answers, filling in any that are missing", () => {
+      const part = { ...makePart({ id: "a" }), clinicianNotes: { needs: "rest" } };
+      const result = parseMap(JSON.stringify(emptyState({ parts: [part as never] })));
+      expect(result?.parts[0].clinicianNotes).toEqual({ ...emptyClinicianNotes(), needs: "rest" });
+    });
+
+    it.each([
+      ["not an object", "rest"],
+      ["null", null],
+      ["an answer that isn't text", { needs: 3 }],
+    ])("rejects notes that are %s", (_what, clinicianNotes) => {
+      const state = emptyState({ parts: [{ ...makePart(), clinicianNotes: clinicianNotes as never }] });
+      expect(parseMap(JSON.stringify(state))).toBeNull();
+    });
+
+    it("gives a migrated schema-1 part empty notes, and checks any it has", () => {
+      const { clinicianNotes: _notes, ...legacy } = makeLegacyPart({ id: "a" });
+      const load = (part: object) =>
+        parseMap(JSON.stringify({ schemaVersion: 1, parts: [part], connections: [] }));
+      expect(load(legacy)?.parts[0].clinicianNotes).toEqual(emptyClinicianNotes());
+      expect(load({ ...legacy, clinicianNotes: { needs: 1 } })).toBeNull();
     });
   });
 

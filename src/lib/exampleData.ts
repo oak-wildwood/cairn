@@ -1,3 +1,4 @@
+import { emptyClinicianNotes } from "./clinicianNotes";
 import type { Connection, Part } from "./types";
 import { SELF_ID } from "./types";
 
@@ -56,6 +57,7 @@ export const EXAMPLE_PARTS: readonly Part[] = [
       "Softens noticeably when it's thanked for the effort rather than argued with.",
     status: "",
     active: true,
+    clinicianNotes: emptyClinicianNotes(),
     x: null,
     y: null,
   },
@@ -75,6 +77,7 @@ export const EXAMPLE_PARTS: readonly Part[] = [
     notes: "Pulls against the part that wants rest — the two rarely agree.",
     status: "",
     active: false,
+    clinicianNotes: emptyClinicianNotes(),
     x: -57,
     y: -198,
   },
@@ -94,6 +97,7 @@ export const EXAMPLE_PARTS: readonly Part[] = [
     notes: "Shows up fastest late at night.",
     status: "",
     active: false,
+    clinicianNotes: emptyClinicianNotes(),
     x: 206,
     y: -153,
   },
@@ -114,6 +118,7 @@ export const EXAMPLE_PARTS: readonly Part[] = [
       "Still getting to know this one — not yet clear whether it is planning ahead or putting out fires.",
     status: "emerging",
     active: true,
+    clinicianNotes: emptyClinicianNotes(),
     x: 323,
     y: -14,
   },
@@ -134,6 +139,12 @@ export const EXAMPLE_PARTS: readonly Part[] = [
       "Has been witnessed once. Noticeably calmer since, and the protectors have eased.",
     status: "witnessed",
     active: false,
+    clinicianNotes: {
+      ...emptyClinicianNotes(),
+      perceivedAge: "About six.",
+      towardSelf: "Curious, and a little shy. Starting to trust that I come back.",
+      needs: "To know it won't be forgotten again.",
+    },
     x: -8,
     y: 207,
   },
@@ -152,6 +163,7 @@ export const EXAMPLE_PARTS: readonly Part[] = [
     notes: "Approach slowly. The protectors get loud when this one gets close.",
     status: "unwitnessed",
     active: false,
+    clinicianNotes: emptyClinicianNotes(),
     x: 172,
     y: 203,
   },

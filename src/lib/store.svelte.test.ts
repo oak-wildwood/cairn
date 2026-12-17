@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { computeLayout } from "./layout";
 import { store } from "./store.svelte";
 import { SELF_ID } from "./types";
+import { emptyClinicianNotes } from "./clinicianNotes";
 import { makePart } from "./testParts";
 
 /**
@@ -229,6 +230,17 @@ describe("toggleActive", () => {
     store.toggleActive("a");
     expect(store.parts.find((part) => part.id === "a")?.active).toBe(true);
     expect(store.parts.find((part) => part.id === "b")?.active).toBe(false);
+    expect(store.showingExample).toBe(false);
+  });
+});
+
+describe("setClinicianNotes", () => {
+  it("saves trimmed answers to only the targeted part", () => {
+    store.parts = [makePart({ id: "a" }), makePart({ id: "b" })];
+    store.showingExample = true;
+    store.setClinicianNotes("a", { ...emptyClinicianNotes(), needs: "  rest  " });
+    expect(store.parts[0].clinicianNotes).toEqual({ ...emptyClinicianNotes(), needs: "rest" });
+    expect(store.parts[1].clinicianNotes).toEqual(emptyClinicianNotes());
     expect(store.showingExample).toBe(false);
   });
 });

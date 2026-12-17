@@ -1,3 +1,4 @@
+import { emptyClinicianNotes } from "./clinicianNotes";
 import { SELF_ID } from "./types";
 import type { Connection, Part, PartRole } from "./types";
 
@@ -67,6 +68,7 @@ function makePart(
     notes: "Generated for layout testing.",
     status,
     active,
+    clinicianNotes: emptyClinicianNotes(),
     x: null,
     y: null,
   };

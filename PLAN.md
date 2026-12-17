@@ -128,6 +128,13 @@ export interface Part {
                              // months. Split out from `status` (schemaVersion 2)
                              // because the two are orthogonal and a single free-text
                              // field couldn't express "active and witnessed" at once
+  clinicianNotes: ClinicianNotes; // "get to know this part" answers, edited
+                             // through a one-question-at-a-time wizard rather
+                             // than the modal: perceivedAge, ageWhenStarted,
+                             // towardSelf, ratherDo, needs, appearance (all free
+                             // text, "" = not answered). Questions live in
+                             // clinicianNotes.ts. No schema bump: absent or
+                             // partial notes load as empty answers
   x: number | null;         // manual override; null = use computed layout position
   y: number | null;
 }

@@ -1,6 +1,13 @@
+import { readClinicianNotes } from "./clinicianNotes";
 import { connectionEdgeKey } from "./layout";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
-import type { Connection, Part, PartRole, PersistedState } from "./types";
+import type {
+  ClinicianNotes,
+  Connection,
+  Part,
+  PartRole,
+  PersistedState,
+} from "./types";
 
 /**
  * localStorage persistence for the whole map.
@@ -57,19 +64,34 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
     isString(part.origins) &&
     isString(part.notes) &&
     isString(part.status) &&
+    // Absent on parts saved before it existed; see `StoredPart`.
+    readClinicianNotes(part.clinicianNotes) !== null &&
     (part.x === null || typeof part.x === "number") &&
     (part.y === null || typeof part.y === "number")
   );
 }
 
-function isPart(value: unknown): value is Part {
+/**
+ * A `Part` as it may sit in storage: `clinicianNotes` arrived after schema 2
+ * without a version bump, so a part saved before it has none, and one saved
+ * by hand may be missing single answers. Neither is a blob an older build
+ * would misread — the same reasoning as `ownerName` in `types.ts` — so both
+ * read as "not answered yet" (`withClinicianNotes`) rather than stranding
+ * real maps behind a migration.
+ */
+type StoredPart = Omit<Part, "clinicianNotes"> & { clinicianNotes?: unknown };
+
+/** A `PersistedState` whose parts may predate `clinicianNotes`. */
+type StoredState = Omit<PersistedState, "parts"> & { parts: StoredPart[] };
+
+function isPart(value: unknown): value is StoredPart {
   if (typeof value !== "object" || value === null) return false;
   const part = value as Record<string, unknown>;
   return isPartShapeWithoutActive(part) && typeof part.active === "boolean";
 }
 
 /** Schema 1's `Part`, from before `status` split into `status` + `active`. */
-type LegacyPart = Omit<Part, "active">;
+type LegacyPart = Omit<StoredPart, "active">;
 
 function isLegacyPart(value: unknown): value is LegacyPart {
   if (typeof value !== "object" || value === null) return false;
@@ -87,7 +109,7 @@ function isConnection(value: unknown): value is Connection {
   );
 }
 
-function isPersistedState(value: unknown): value is PersistedState {
+function isPersistedState(value: unknown): value is StoredState {
   if (typeof value !== "object" || value === null) return false;
   const state = value as Record<string, unknown>;
   return (
@@ -138,7 +160,7 @@ function isLegacyPersistedState(value: unknown): value is LegacyPersistedState {
  * old exact-match check (`App.svelte`'s `activeCount`), so it carries over
  * untouched and `active` comes back `false`.
  */
-function migratePart(part: LegacyPart): Part {
+function migratePart(part: LegacyPart): StoredPart {
   const trimmed = part.status.trim();
   const wasActive = trimmed.toLowerCase() === "active";
   return {
@@ -148,11 +170,26 @@ function migratePart(part: LegacyPart): Part {
   };
 }
 
-function migrateState(state: LegacyPersistedState): PersistedState {
+function migrateState(state: LegacyPersistedState): StoredState {
   return {
     ...state,
     schemaVersion: SCHEMA_VERSION,
     parts: state.parts.map(migratePart),
+  };
+}
+
+/**
+ * Fill in notes for parts saved before they existed, and any answer a stored
+ * part is missing. `isPartShapeWithoutActive` has already checked that every
+ * part's notes read, so the cast drops a null this can't receive.
+ */
+function withClinicianNotes(state: StoredState): PersistedState {
+  return {
+    ...state,
+    parts: state.parts.map((part) => ({
+      ...part,
+      clinicianNotes: readClinicianNotes(part.clinicianNotes) as ClinicianNotes,
+    })),
   };
 }
 
@@ -230,11 +267,11 @@ export function parseMap(text: string): PersistedState | null {
  */
 function readPersistedState(parsed: unknown): PersistedState | null {
   if (isPersistedState(parsed)) {
-    return withNormalizedFeelings(withResolvableConnections(parsed));
+    return withNormalizedFeelings(withResolvableConnections(withClinicianNotes(parsed)));
   }
   if (isLegacyPersistedState(parsed)) {
     return withNormalizedFeelings(
-      withResolvableConnections(migrateState(parsed)),
+      withResolvableConnections(withClinicianNotes(migrateState(parsed))),
     );
   }
   return null;

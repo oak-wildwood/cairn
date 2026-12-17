@@ -82,9 +82,35 @@ export interface Part {
    * one free-text field couldn't express "active and witnessed" at once.
    */
   active: boolean;
+  /**
+   * Answers to the "get to know this part" questions, filled in through a
+   * step-by-step wizard. See `clinicianNotes.ts` for the questions.
+   */
+  clinicianNotes: ClinicianNotes;
   /** Manual drag override; null means "use the computed layout position". */
   x: number | null;
   y: number | null;
+}
+
+/**
+ * What a practitioner would ask a part beyond the worksheet fields. Every
+ * answer is free text, and "" means not answered yet. Kept as one object
+ * rather than six more top-level `Part` fields so the worksheet and the
+ * guided questions stay visibly separate, in the model as in the UI.
+ */
+export interface ClinicianNotes {
+  /** How old the part thinks it is. */
+  perceivedAge: string;
+  /** How old the person was when the part took on its job. */
+  ageWhenStarted: string;
+  /** How it feels toward Self. */
+  towardSelf: string;
+  /** What it would rather do if it didn't have to protect. */
+  ratherDo: string;
+  /** What it needs. */
+  needs: string;
+  /** What it looks like. */
+  appearance: string;
 }
 
 /**
