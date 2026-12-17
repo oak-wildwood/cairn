@@ -311,6 +311,23 @@ export const ACTIVE_TOGGLE = {
   checkStrokeWidth: 1.4,
 } as const;
 
+/**
+ * DERIVED: no equivalent in the source design. The "how blended" rating,
+ * shown as a small numbered disc on the node's lower-left — the mirror of
+ * the active badge's lower-right, so the two quick-glance marks pair up and
+ * neither lands on a connection handle at the four cardinal points. Drawn in
+ * the role accent like the active badge, and a touch larger so a two-digit
+ * "10" still fits inside it. Absent while a part is unrated: an empty disc
+ * would read as a rating of zero, which the scale doesn't have.
+ */
+export const BLENDED_BADGE = {
+  bearingDeg: 225,
+  radius: 8.5,
+  strokeWidth: 1.3,
+  fontSize: 9.5,
+  fontWeight: 700,
+} as const;
+
 /* -------------------------------------------------------------------------- */
 /* Connections                                                                 */
 /* -------------------------------------------------------------------------- */

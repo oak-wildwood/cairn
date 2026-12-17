@@ -82,6 +82,18 @@ export interface Part {
    * one free-text field couldn't express "active and witnessed" at once.
    */
   active: boolean;
+  /**
+   * How blended the part is: how far it has taken over, from 1 (barely —
+   * Self is clearly present alongside it) to 10 (fully blended — the part is
+   * running the show), or null when it hasn't been rated. A whole number in
+   * `BLENDED_MIN`–`BLENDED_MAX` (see `layout.ts`).
+   *
+   * Kept separate from `active` on purpose, as `active` was split from
+   * `status`: `active` is whether the part showed up this week at all, this
+   * is how strongly. A part can be active and only lightly blended, and the
+   * yes/no flag is still the quick thing to tick on the map.
+   */
+  blended: number | null;
   /** Manual drag override; null means "use the computed layout position". */
   x: number | null;
   y: number | null;

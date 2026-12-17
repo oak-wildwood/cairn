@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BlendedScale from "./BlendedScale.svelte";
   import { untrack } from "svelte";
   import FeelingsMultiSelect from "./FeelingsMultiSelect.svelte";
   import { feelingCounts } from "../feelings";
@@ -48,6 +49,7 @@
   let role = $state<PartRole | "">(initial?.role ?? "unknown");
   let status = $state(initial?.status ?? "");
   let active = $state(initial?.active ?? true);
+  let blended = $state<number | null>(initial?.blended ?? null);
 
   /**
    * Suggestions for how well this part is known, not a fixed list: `status`
@@ -177,6 +179,7 @@
       role,
       status: status.trim(),
       active,
+      blended,
       feelings,
       description: description.trim(),
       bodyLocation: bodyLocation.trim(),
@@ -231,6 +234,15 @@
           Active this week
         </label>
       </p>
+
+      <div class="field">
+        <span class="field-label">How blended</span>
+        <BlendedScale
+          value={blended}
+          onchange={(value) => (blended = value)}
+          label="How blended"
+        />
+      </div>
 
       <div class="row">
         <p class="field">

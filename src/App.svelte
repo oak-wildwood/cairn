@@ -477,6 +477,7 @@
           ondelete={(id) => store.deletePart(id)}
           onfeelings={(id, feelings) => store.setFeelings(id, feelings)}
           ontoggleactive={(id) => store.toggleActive(id)}
+          onblended={(id, blended) => store.setBlended(id, blended)}
           brand={compactBrand}
         />
       {/if}

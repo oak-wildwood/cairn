@@ -1,4 +1,4 @@
-import { connectionEdgeKey } from "./layout";
+import { connectionEdgeKey, isBlendedRating } from "./layout";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
 import type { Connection, Part, PartRole, PersistedState } from "./types";
 
@@ -62,18 +62,40 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
   );
 }
 
-function isPart(value: unknown): value is Part {
+/**
+ * A `Part` as it may sit in storage: `blended` arrived after schema 2
+ * without a version bump, so a part saved before it has none. Absence means
+ * "not rated", which is exactly what an older part means — the same
+ * reasoning as `ownerName` in `types.ts` — so it is filled in on the way in
+ * (`withBlended`) rather than stranding real maps behind a migration.
+ */
+type StoredPart = Omit<Part, "blended"> & { blended?: number | null };
+
+/** A `PersistedState` whose parts may predate `blended`. */
+type StoredState = Omit<PersistedState, "parts"> & { parts: StoredPart[] };
+
+/** Absent, null, or a whole number on the scale. Anything else is corrupt. */
+function hasValidBlended(part: Record<string, unknown>): boolean {
+  return part.blended === undefined || part.blended === null || isBlendedRating(part.blended);
+}
+
+function isPart(value: unknown): value is StoredPart {
   if (typeof value !== "object" || value === null) return false;
   const part = value as Record<string, unknown>;
-  return isPartShapeWithoutActive(part) && typeof part.active === "boolean";
+  return (
+    isPartShapeWithoutActive(part) &&
+    typeof part.active === "boolean" &&
+    hasValidBlended(part)
+  );
 }
 
 /** Schema 1's `Part`, from before `status` split into `status` + `active`. */
-type LegacyPart = Omit<Part, "active">;
+type LegacyPart = Omit<StoredPart, "active">;
 
 function isLegacyPart(value: unknown): value is LegacyPart {
   if (typeof value !== "object" || value === null) return false;
-  return isPartShapeWithoutActive(value as Record<string, unknown>);
+  const part = value as Record<string, unknown>;
+  return isPartShapeWithoutActive(part) && hasValidBlended(part);
 }
 
 function isConnection(value: unknown): value is Connection {
@@ -87,7 +109,7 @@ function isConnection(value: unknown): value is Connection {
   );
 }
 
-function isPersistedState(value: unknown): value is PersistedState {
+function isPersistedState(value: unknown): value is StoredState {
   if (typeof value !== "object" || value === null) return false;
   const state = value as Record<string, unknown>;
   return (
@@ -138,7 +160,7 @@ function isLegacyPersistedState(value: unknown): value is LegacyPersistedState {
  * old exact-match check (`App.svelte`'s `activeCount`), so it carries over
  * untouched and `active` comes back `false`.
  */
-function migratePart(part: LegacyPart): Part {
+function migratePart(part: LegacyPart): StoredPart {
   const trimmed = part.status.trim();
   const wasActive = trimmed.toLowerCase() === "active";
   return {
@@ -148,11 +170,19 @@ function migratePart(part: LegacyPart): Part {
   };
 }
 
-function migrateState(state: LegacyPersistedState): PersistedState {
+function migrateState(state: LegacyPersistedState): StoredState {
   return {
     ...state,
     schemaVersion: SCHEMA_VERSION,
     parts: state.parts.map(migratePart),
+  };
+}
+
+/** Mark every part saved before `blended` existed as not rated. */
+function withBlended(state: StoredState): PersistedState {
+  return {
+    ...state,
+    parts: state.parts.map((part) => ({ ...part, blended: part.blended ?? null })),
   };
 }
 
@@ -230,11 +260,11 @@ export function parseMap(text: string): PersistedState | null {
  */
 function readPersistedState(parsed: unknown): PersistedState | null {
   if (isPersistedState(parsed)) {
-    return withNormalizedFeelings(withResolvableConnections(parsed));
+    return withNormalizedFeelings(withResolvableConnections(withBlended(parsed)));
   }
   if (isLegacyPersistedState(parsed)) {
     return withNormalizedFeelings(
-      withResolvableConnections(migrateState(parsed)),
+      withResolvableConnections(withBlended(migrateState(parsed))),
     );
   }
   return null;

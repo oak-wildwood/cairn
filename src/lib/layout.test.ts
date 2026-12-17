@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   BASE_RADIUS,
+  BLENDED_MAX,
+  BLENDED_MIN,
+  BLENDED_STEPS,
+  blendedLabel,
+  isBlendedRating,
   computeLayout,
   computeViewBox,
   connectionEdgeKey,
@@ -252,6 +257,30 @@ describe("partCaption", () => {
     expect(partCaption({ role: "manager", status: "   ", active: false })).toBe(
       "manager",
     );
+  });
+});
+
+describe("blended scale", () => {
+  it("runs 1 to 10, one step per whole number", () => {
+    expect(BLENDED_MIN).toBe(1);
+    expect(BLENDED_MAX).toBe(10);
+    expect(BLENDED_STEPS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it("accepts every whole number on the scale, ends included", () => {
+    for (const step of BLENDED_STEPS) expect(isBlendedRating(step)).toBe(true);
+  });
+
+  it.each([0, 11, -1, 2.5, Number.NaN, "5", null, undefined])(
+    "rejects %s",
+    (value) => {
+      expect(isBlendedRating(value)).toBe(false);
+    },
+  );
+
+  it("labels a rating out of the scale's top, and an unrated part as null", () => {
+    expect(blendedLabel(7)).toBe("7 of 10");
+    expect(blendedLabel(null)).toBeNull();
   });
 });
 

@@ -1,6 +1,19 @@
 <script lang="ts">
-  import { nodeStrokeDashArray, partCaption, polarToPoint, wrapLabel } from "../layout";
-  import { ACTIVE_TOGGLE, HANDLE, isLowDefinition, NODE, ROLES } from "../theme";
+  import {
+    blendedLabel,
+    nodeStrokeDashArray,
+    partCaption,
+    polarToPoint,
+    wrapLabel,
+  } from "../layout";
+  import {
+    ACTIVE_TOGGLE,
+    BLENDED_BADGE,
+    HANDLE,
+    isLowDefinition,
+    NODE,
+    ROLES,
+  } from "../theme";
   import type { Part, Point } from "../types";
   import ActiveBadge from "./ActiveBadge.svelte";
 
@@ -64,6 +77,9 @@
    * instead of the far side of the circle.
    */
   const ACTIVE_TOGGLE_POSITION = polarToPoint(135, NODE.radius);
+
+  /** The blended badge mirrors the active toggle across the node. */
+  const BLENDED_BADGE_POSITION = polarToPoint(BLENDED_BADGE.bearingDeg, NODE.radius);
 
   function handleConnectStart(event: PointerEvent): void {
     if (event.button !== 0) return;
@@ -223,8 +239,12 @@
     return Math.max(NODE.minLabelSize, Math.min(NODE.labelSize, fitted));
   });
   const meta = $derived(partCaption(part).toUpperCase());
+  const blended = $derived(blendedLabel(part.blended));
   const ariaLabel = $derived(
-    `${part.name}, ${partCaption(part)}`.replaceAll(" · ", ", "),
+    [
+      `${part.name}, ${partCaption(part)}`.replaceAll(" · ", ", "),
+      ...(blended === null ? [] : [`blended ${blended}`]),
+    ].join(", "),
   );
 
   /** Centre a one- or two-line label on the node's midline. */
@@ -340,6 +360,32 @@
     </g>
   {/if}
 
+  {#if part.blended !== null}
+    <!-- Read-only on the map; rated from the detail panel or the modal. Its
+         number is in the node's own aria-label, so this is hidden from
+         assistive technology rather than read twice. -->
+    <g
+      class="blended-badge"
+      transform="translate({BLENDED_BADGE_POSITION.x}, {BLENDED_BADGE_POSITION.y})"
+      aria-hidden="true"
+    >
+      <title>Blended {blended}</title>
+      <circle
+        r={BLENDED_BADGE.radius}
+        fill={tokens.nodeFill}
+        stroke={tokens.accent}
+        stroke-width={BLENDED_BADGE.strokeWidth}
+      />
+      <text
+        y={BLENDED_BADGE.fontSize * 0.36}
+        fill={tokens.accent}
+        font-size={BLENDED_BADGE.fontSize}
+        font-weight={BLENDED_BADGE.fontWeight}
+        text-anchor="middle">{part.blended}</text
+      >
+    </g>
+  {/if}
+
   <!--
     Unlike the connection handles above, this stays visible at rest — it is
     the part's active/inactive state, not just a way to change it, so hiding
@@ -400,6 +446,10 @@
 
   .active-toggle {
     cursor: pointer;
+  }
+
+  .blended-badge {
+    pointer-events: none;
   }
 
   .active-toggle circle:not(.hit-area) {

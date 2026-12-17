@@ -9,6 +9,7 @@
   import type { Snippet } from "svelte";
   import { ACTIVE_TOGGLE, ROLES } from "../theme";
   import ActiveBadge from "./ActiveBadge.svelte";
+  import BlendedScale from "./BlendedScale.svelte";
   import { SELF_ID } from "../types";
   import type { Connection, EndpointId, Part } from "../types";
 
@@ -26,6 +27,8 @@
     onfeelings: (id: string, feelings: string[]) => void;
     /** Flips whether this part is active this week, bypassing the edit modal. */
     ontoggleactive: (id: string) => void;
+    /** Rates how blended this part is (null clears), bypassing the edit modal. */
+    onblended?: (id: string, blended: number | null) => void;
     /** The app's logo and wordmark, for the "Back to map" bar that an
      * expanded phone sheet leaves showing above it. */
     brand: Snippet;
@@ -40,6 +43,7 @@
     ondelete,
     onfeelings,
     ontoggleactive,
+    onblended,
     brand,
   }: Props = $props();
 
@@ -420,6 +424,16 @@
         </div>
       {/if}
 
+      <section class="blended">
+        <h3 class="section-title">How blended</h3>
+        <BlendedScale
+          value={part.blended}
+          {accent}
+          label="How blended is {part.name}"
+          onchange={(value) => onblended?.(part.id, value)}
+        />
+      </section>
+
       <dl class="fields" data-tour="detail-fields">
         {#each fields as field (field.label)}
           <dt>{field.label}</dt>
@@ -721,6 +735,10 @@
 
   .edit-feelings.cta:hover {
     opacity: 0.8;
+  }
+
+  .blended {
+    margin-bottom: 1.25rem;
   }
 
   .fields {

@@ -86,3 +86,38 @@ describe("PartNode stroke dash", () => {
     }
   });
 });
+
+describe("PartNode blended badge", () => {
+  function renderBlended(blended: number | null): HTMLElement {
+    const { container } = render(PartNode, {
+      props: {
+        part: makePart({ name: "The Fixer", blended }),
+        position: { x: 0, y: 0 },
+        selected: false,
+        onselect: noop,
+        onmove: noop,
+        onconnectstart: noop,
+        ontoggleactive: noop,
+        dropTarget: false,
+        drawing: false,
+      },
+    });
+    return container;
+  }
+
+  it("shows the rating as a number on the node, and says it", () => {
+    const container = renderBlended(7);
+    expect(container.querySelector(".blended-badge text")?.textContent).toBe("7");
+    expect(container.querySelector("g.node")?.getAttribute("aria-label")).toBe(
+      "The Fixer, manager, blended 7 of 10",
+    );
+  });
+
+  it("shows nothing for an unrated part", () => {
+    const container = renderBlended(null);
+    expect(container.querySelector(".blended-badge")).toBeNull();
+    expect(container.querySelector("g.node")?.getAttribute("aria-label")).toBe(
+      "The Fixer, manager",
+    );
+  });
+});

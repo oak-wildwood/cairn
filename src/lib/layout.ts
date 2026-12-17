@@ -390,6 +390,31 @@ export function partCaption(part: Pick<Part, "role" | "status" | "active">): str
   return segments.join(" · ");
 }
 
+/** The ends of the blended scale. See `Part.blended`. */
+export const BLENDED_MIN = 1;
+export const BLENDED_MAX = 10;
+
+/** Every point on the blended scale, lowest first, for the picker. */
+export const BLENDED_STEPS: readonly number[] = Array.from(
+  { length: BLENDED_MAX - BLENDED_MIN + 1 },
+  (_, index) => BLENDED_MIN + index,
+);
+
+/** Whether a value is a point on the blended scale: a whole number in range. */
+export function isBlendedRating(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= BLENDED_MIN &&
+    value <= BLENDED_MAX
+  );
+}
+
+/** "7 of 10", or null for a part that hasn't been rated. */
+export function blendedLabel(blended: number | null): string | null {
+  return blended === null ? null : `${blended} of ${BLENDED_MAX}`;
+}
+
 /** The legend's three filters, bundled — see `MapStore`'s fields of the same names. */
 export interface MapFilters {
   activeFilter: SectorRole | null;

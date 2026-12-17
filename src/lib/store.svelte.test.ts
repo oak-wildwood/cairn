@@ -233,6 +233,30 @@ describe("toggleActive", () => {
   });
 });
 
+describe("setBlended", () => {
+  beforeEach(() => {
+    store.parts = [makePart({ id: "a" }), makePart({ id: "b", blended: 3 })];
+    store.showingExample = true;
+  });
+
+  it("rates only the targeted part", () => {
+    store.setBlended("a", 7);
+    expect(store.parts.map((part) => part.blended)).toEqual([7, 3]);
+    expect(store.showingExample).toBe(false);
+  });
+
+  it("clears a rating with null", () => {
+    store.setBlended("b", null);
+    expect(store.parts.map((part) => part.blended)).toEqual([null, null]);
+  });
+
+  it.each([0, 11, 2.5])("ignores %s, which is off the scale", (value) => {
+    store.setBlended("b", value);
+    expect(store.parts.map((part) => part.blended)).toEqual([null, 3]);
+    expect(store.showingExample).toBe(true);
+  });
+});
+
 describe("startFresh", () => {
   it("empties the map and clears every filter and selection", () => {
     store.parts = [makePart({ id: "a" })];
