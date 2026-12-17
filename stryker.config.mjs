@@ -107,11 +107,12 @@ export default {
   // Each line also holds a ConditionalExpression mutant the suite kills, so
   // disabling that mutator would hide it, as with the ones below.
   //
-  // The ten persistence.ts survivors are all equivalent. A run can report
+  // The eleven persistence.ts survivors are all equivalent. A run can report
   // fewer, because an equivalent mutant sometimes times out and Stryker
   // counts a timeout as detected; that's noise, not a kill.
-  //   - `typeof value !== "object"` -> false in the five shape guards: the
-  //     field checks after it reject a primitive anyway.
+  //   - `typeof value !== "object"` -> false in the six shape guards (the
+  //     sixth is isGroup, added with groups): the field checks after it
+  //     reject a primitive anyway.
   //   - the three `catch {}` bodies in parseMap and loadState, and
   //     `raw === null` -> false: each fall-through hands readPersistedState
   //     an undefined or null that it rejects one step later.

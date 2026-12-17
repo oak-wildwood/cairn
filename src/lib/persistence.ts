@@ -1,4 +1,5 @@
 import { connectionEdgeKey } from "./layout";
+import { GROUP_COLORS } from "./theme";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
 import type {
   Connection,
@@ -94,13 +95,8 @@ function isConnection(value: unknown): value is Connection {
   );
 }
 
-const GROUP_COLOR_KEYS: readonly GroupColor[] = [
-  "teal",
-  "sage",
-  "violet",
-  "sky",
-  "mint",
-];
+/** Read off the palette itself, so a colour added there is accepted here. */
+const GROUP_COLOR_KEYS = Object.keys(GROUP_COLORS) as readonly GroupColor[];
 
 function isGroup(value: unknown): value is PartGroup {
   if (typeof value !== "object" || value === null) return false;

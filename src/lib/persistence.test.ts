@@ -8,7 +8,8 @@ import {
   saveStateDebounced,
 } from "./persistence";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
-import type { Connection, PersistedState } from "./types";
+import { GROUP_COLORS } from "./theme";
+import type { Connection, GroupColor, PersistedState } from "./types";
 import { makeGroup, makePart } from "./testParts";
 
 function validState(overrides: Partial<PersistedState> = {}): PersistedState {
@@ -221,6 +222,14 @@ describe("parseMap", () => {
       expect(result).not.toBeNull();
       expect(result?.groups).toBeUndefined();
     });
+
+    it.each(Object.keys(GROUP_COLORS) as GroupColor[])(
+      "accepts every palette colour, here %s",
+      (color) => {
+        const state = validState({ groups: [makeGroup({ color })] });
+        expect(parseMap(JSON.stringify(state))?.groups?.[0].color).toBe(color);
+      },
+    );
 
     it("keeps a valid group as written", () => {
       const group = makeGroup({ id: "g1", name: "Guards", color: "violet", memberIds: ["b", "a"] });
