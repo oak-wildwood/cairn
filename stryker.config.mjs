@@ -88,7 +88,7 @@ export default {
   //                         equivalent. Every survivor left is documented
   //                         below, so further gains come only from new code.
   //
-  // The three layout.ts survivors are all equivalent:
+  // The four layout.ts survivors are all equivalent:
   //   - `bowRatio * away` -> `bowRatio / away` in connectorCurve: `away` is
   //     only ever 1 or -1, so the quotient is the product.
   //   - `i < words.length` -> `i <= words.length` in wrapLabel: the extra
@@ -96,6 +96,10 @@ export default {
   //     which no real split can beat.
   //   - `x - centreX` -> `x + centreX` in computeViewBox: `VIEWBOX` is centred
   //     on x = 0, so centreX is 0.
+  //   - `typeof value === "number"` -> true in isBlendedRating:
+  //     `Number.isInteger` already returns false for anything that isn't a
+  //     number. The guard stays for the type narrowing it gives the
+  //     comparisons after it.
   // They are left surviving for the same reason as the ones below: each line
   // also holds a mutant the suite kills, and a disable would hide it.
   //
