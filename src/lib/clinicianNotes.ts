@@ -23,40 +23,61 @@ export interface ClinicianQuestion {
   readonly label: string;
 }
 
+/**
+ * The question copy is content, not logic: a test could only kill a mutant
+ * that blanks one by asserting the string equals itself. So each prompt,
+ * hint and label line that no test reaches is fenced individually, as
+ * `tour.ts` fences its copy. The keys, and the copy a test does read back
+ * (a progress dot's name, a panel heading), stay mutated.
+ */
 export const CLINICIAN_QUESTIONS: readonly ClinicianQuestion[] = [
   {
     key: "perceivedAge",
+    // Stryker disable next-line StringLiteral: copy, see above.
     prompt: "How old does this part think it is?",
+    // Stryker disable next-line StringLiteral: copy, see above.
     hint: "Parts often feel much younger than you are. A guess is fine.",
     label: "Age it feels",
   },
   {
     key: "ageWhenStarted",
+    // Stryker disable next-line StringLiteral: copy, see above.
     prompt: "How old were you when it took on this job?",
+    // Stryker disable next-line StringLiteral: copy, see above.
     hint: "When did it first start doing what it does?",
+    // Stryker disable next-line StringLiteral: copy, see above.
     label: "Took on the job at",
   },
   {
     key: "towardSelf",
+    // Stryker disable next-line StringLiteral: copy, see above.
     prompt: "How does it feel toward you?",
+    // Stryker disable next-line StringLiteral: copy, see above.
     hint: "Does it know you're here? Does it trust you, or keep its distance?",
+    // Stryker disable next-line StringLiteral: copy, see above.
     label: "Feels toward you",
   },
   {
     key: "ratherDo",
     prompt: "If it didn't have to do this job, what would it rather do?",
+    // Stryker disable next-line StringLiteral: copy, see above.
     hint: "Rest, play, create, something else entirely…",
+    // Stryker disable next-line StringLiteral: copy, see above.
     label: "Would rather",
   },
   {
     key: "needs",
+    // Stryker disable next-line StringLiteral: copy, see above.
     prompt: "What does it need from you?",
+    // Stryker disable next-line StringLiteral: copy, see above.
     hint: "Reassurance, permission, to be seen, to know it isn't alone…",
     label: "Needs",
   },
   {
     key: "appearance",
+    // Stryker disable next-line StringLiteral: copy, see above.
     prompt: "What does it look like?",
+    // Stryker disable next-line StringLiteral: copy, see above.
     hint: "An image, a colour, a shape, a person, an animal. Whatever comes.",
     label: "Looks like",
   },
