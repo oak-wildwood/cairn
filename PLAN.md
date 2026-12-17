@@ -108,6 +108,10 @@ export interface Part {
   trigger: string;
   positiveIntention: string;
   fears: string;
+  burden: string;           // multi-line: what the part carries that isn't its
+                             // own (beliefs, feelings, sensations). Mostly for
+                             // exiles, not role-locked. Added without a schema
+                             // bump: a part saved before it loads with ""
   origins: string;
   notes: string;
   status: string;           // free text, e.g. "emerging", "witnessed", "unwitnessed" —

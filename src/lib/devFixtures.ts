@@ -63,6 +63,7 @@ function makePart(
     trigger: "—",
     positiveIntention: "—",
     fears: "—",
+    burden: "—",
     origins: "—",
     notes: "Generated for layout testing.",
     status,

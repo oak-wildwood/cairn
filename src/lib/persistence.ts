@@ -54,6 +54,8 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
     isString(part.trigger) &&
     isString(part.positiveIntention) &&
     isString(part.fears) &&
+    // Absent on every part saved before the field existed; see `StoredPart`.
+    (part.burden === undefined || isString(part.burden)) &&
     isString(part.origins) &&
     isString(part.notes) &&
     isString(part.status) &&
@@ -62,14 +64,26 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
   );
 }
 
-function isPart(value: unknown): value is Part {
+/**
+ * A `Part` as it may sit in storage: `burden` arrived after schema 2 without
+ * a version bump, so a part saved before it has none. That is not a blob an
+ * older build would misread — the same reasoning as `ownerName` in
+ * `types.ts` — so it is read as "nothing recorded yet" (`withBurdens`)
+ * rather than stranding real maps behind a migration.
+ */
+type StoredPart = Omit<Part, "burden"> & { burden?: string };
+
+/** A `PersistedState` whose parts may predate `burden`. */
+type StoredState = Omit<PersistedState, "parts"> & { parts: StoredPart[] };
+
+function isPart(value: unknown): value is StoredPart {
   if (typeof value !== "object" || value === null) return false;
   const part = value as Record<string, unknown>;
   return isPartShapeWithoutActive(part) && typeof part.active === "boolean";
 }
 
 /** Schema 1's `Part`, from before `status` split into `status` + `active`. */
-type LegacyPart = Omit<Part, "active">;
+type LegacyPart = Omit<StoredPart, "active">;
 
 function isLegacyPart(value: unknown): value is LegacyPart {
   if (typeof value !== "object" || value === null) return false;
@@ -87,7 +101,7 @@ function isConnection(value: unknown): value is Connection {
   );
 }
 
-function isPersistedState(value: unknown): value is PersistedState {
+function isPersistedState(value: unknown): value is StoredState {
   if (typeof value !== "object" || value === null) return false;
   const state = value as Record<string, unknown>;
   return (
@@ -138,7 +152,7 @@ function isLegacyPersistedState(value: unknown): value is LegacyPersistedState {
  * old exact-match check (`App.svelte`'s `activeCount`), so it carries over
  * untouched and `active` comes back `false`.
  */
-function migratePart(part: LegacyPart): Part {
+function migratePart(part: LegacyPart): StoredPart {
   const trimmed = part.status.trim();
   const wasActive = trimmed.toLowerCase() === "active";
   return {
@@ -148,11 +162,19 @@ function migratePart(part: LegacyPart): Part {
   };
 }
 
-function migrateState(state: LegacyPersistedState): PersistedState {
+function migrateState(state: LegacyPersistedState): StoredState {
   return {
     ...state,
     schemaVersion: SCHEMA_VERSION,
     parts: state.parts.map(migratePart),
+  };
+}
+
+/** Give every part saved before `burden` existed an empty one. */
+function withBurdens(state: StoredState): PersistedState {
+  return {
+    ...state,
+    parts: state.parts.map((part) => ({ ...part, burden: part.burden ?? "" })),
   };
 }
 
@@ -230,11 +252,11 @@ export function parseMap(text: string): PersistedState | null {
  */
 function readPersistedState(parsed: unknown): PersistedState | null {
   if (isPersistedState(parsed)) {
-    return withNormalizedFeelings(withResolvableConnections(parsed));
+    return withNormalizedFeelings(withResolvableConnections(withBurdens(parsed)));
   }
   if (isLegacyPersistedState(parsed)) {
     return withNormalizedFeelings(
-      withResolvableConnections(migrateState(parsed)),
+      withResolvableConnections(withBurdens(migrateState(parsed))),
     );
   }
   return null;

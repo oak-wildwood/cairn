@@ -63,6 +63,7 @@
     { label: "Trigger", value: part.trigger },
     { label: "Positive intention", value: part.positiveIntention },
     { label: "Fears", value: part.fears },
+    { label: "Burden", value: part.burden },
     { label: "Origins", value: part.origins },
     { label: "Notes", value: part.notes },
   ]);
@@ -736,10 +737,13 @@
     text-transform: uppercase;
   }
 
+  /* pre-line keeps the line breaks someone typed into a multi-line field
+     (a burden is often written one item per line) while still wrapping. */
   .fields dd {
     margin: 0 0 1.125rem;
     font-size: 14px;
     line-height: 1.5;
+    white-space: pre-line;
   }
 
   .fields dd:last-child {
