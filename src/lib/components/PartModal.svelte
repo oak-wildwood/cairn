@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { emptyClinicianNotes } from "../clinicianNotes";
   import BlendedScale from "./BlendedScale.svelte";
   import { untrack } from "svelte";
   import FeelingsMultiSelect from "./FeelingsMultiSelect.svelte";
@@ -190,6 +191,9 @@
       burden: burden.trim(),
       origins: origins.trim(),
       notes: notes.trim(),
+      // Edited through their own wizard, not this form, so carried through
+      // untouched.
+      clinicianNotes: part?.clinicianNotes ?? emptyClinicianNotes(),
       // An existing part keeps whatever position it was dragged to; a new one
       // is null/null so `computeLayout` places it in its sector.
       x: part?.x ?? null,

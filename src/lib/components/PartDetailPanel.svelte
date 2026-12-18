@@ -3,6 +3,7 @@
   import { cubicOut } from "svelte/easing";
   import { fade, type TransitionConfig } from "svelte/transition";
   import FeelingsMultiSelect from "./FeelingsMultiSelect.svelte";
+  import { answeredCount, answeredQuestions, CLINICIAN_QUESTIONS } from "../clinicianNotes";
   import { feelingCounts } from "../feelings";
   import { partCaption } from "../layout";
   import { reducedMotion, sheet } from "../phone.svelte";
@@ -27,6 +28,8 @@
     onfeelings: (id: string, feelings: string[]) => void;
     /** Flips whether this part is active this week, bypassing the edit modal. */
     ontoggleactive: (id: string) => void;
+    /** Opens the "get to know this part" wizard. */
+    oncliniciannotes?: (id: string) => void;
     /** Rates how blended this part is (null clears), bypassing the edit modal. */
     onblended?: (id: string, blended: number | null) => void;
     /** The groups this part belongs to, in the map's group order. */
@@ -49,12 +52,16 @@
     ondelete,
     onfeelings,
     ontoggleactive,
+    oncliniciannotes,
     onblended,
     memberOf = [],
     onnewgroup,
     oneditgroup,
     brand,
   }: Props = $props();
+
+  const clinicianAnswers = $derived(answeredQuestions(part.clinicianNotes));
+  const clinicianProgress = $derived(answeredCount(part.clinicianNotes));
 
   const accent = $derived(ROLES[part.role].accent);
   const nodeFill = $derived(ROLES[part.role].nodeFill);
@@ -453,6 +460,37 @@
         {/each}
       </dl>
 
+      <section class="relations clinician">
+        <h3 class="section-title">Clinician notes</h3>
+        {#if clinicianAnswers.length > 0}
+          <dl class="fields">
+            {#each clinicianAnswers as item (item.label)}
+              <dt>{item.label}</dt>
+              <dd>{item.answer}</dd>
+            {/each}
+          </dl>
+        {:else}
+          <p class="empty">Not started yet.</p>
+        {/if}
+        <!-- data-export-hide: a live control, same as the close button. Only
+             offered where something can open the wizard. -->
+        {#if oncliniciannotes}
+          <button
+            type="button"
+            class="edit-feelings cta wizard-start"
+            style:color={accent}
+            data-export-hide
+            onclick={() => oncliniciannotes(part.id)}
+          >
+            {clinicianProgress === 0
+              ? "Get to know this part"
+              : clinicianProgress < CLINICIAN_QUESTIONS.length
+                ? `Continue (${clinicianProgress} of ${CLINICIAN_QUESTIONS.length} answered)`
+                : "Review answers"}
+          </button>
+        {/if}
+      </section>
+
       <section class="relations groups">
         <h3 class="section-title">Groups</h3>
         <div class="group-row">
@@ -834,6 +872,14 @@
   .relations p {
     margin: 0;
     font-size: 14px;
+  }
+
+  .clinician {
+    margin-bottom: 1.25rem;
+  }
+
+  .wizard-start {
+    margin-top: 0.75rem;
   }
 
   .group-row {

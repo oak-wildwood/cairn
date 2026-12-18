@@ -1,7 +1,9 @@
+import { readClinicianNotes } from "./clinicianNotes";
 import { connectionEdgeKey, isBlendedRating } from "./layout";
 import { GROUP_COLORS } from "./theme";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
 import type {
+  ClinicianNotes,
   Connection,
   GroupColor,
   Part,
@@ -67,6 +69,8 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
     isString(part.origins) &&
     isString(part.notes) &&
     isString(part.status) &&
+    // Absent on parts saved before it existed; see `StoredPart`.
+    readClinicianNotes(part.clinicianNotes) !== null &&
     (part.x === null || typeof part.x === "number") &&
     (part.y === null || typeof part.y === "number")
   );
@@ -81,10 +85,13 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
  *
  * - `burden`: absent reads as "nothing recorded yet", "".
  * - `blended`: absent reads as "not rated", null.
+ * - `clinicianNotes`: absent, or missing single answers (as one saved by
+ *   hand may be), reads as "not answered yet" for each missing answer.
  */
-type StoredPart = Omit<Part, "burden" | "blended"> & {
+type StoredPart = Omit<Part, "burden" | "blended" | "clinicianNotes"> & {
   burden?: string;
   blended?: number | null;
+  clinicianNotes?: unknown;
 };
 
 /** A `PersistedState` whose parts may predate the fields above. */
@@ -223,7 +230,11 @@ function migrateState(state: LegacyPersistedState): StoredState {
   };
 }
 
-/** Fill in each field a part saved before it existed lacks; see `StoredPart`. */
+/**
+ * Fill in each field a part saved before it existed lacks; see `StoredPart`.
+ * `isPartShapeWithoutActive` has already checked that every part's notes
+ * read, so the cast on them drops a null this can't receive.
+ */
 function withPartDefaults(state: StoredState): PersistedState {
   return {
     ...state,
@@ -231,6 +242,7 @@ function withPartDefaults(state: StoredState): PersistedState {
       ...part,
       burden: part.burden ?? "",
       blended: part.blended ?? null,
+      clinicianNotes: readClinicianNotes(part.clinicianNotes) as ClinicianNotes,
     })),
   };
 }

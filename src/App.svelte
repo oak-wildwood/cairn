@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import ClinicianNotesWizard from "./lib/components/ClinicianNotesWizard.svelte";
   import DataStorageModal from "./lib/components/DataStorageModal.svelte";
   import DemoBanner from "./lib/components/DemoBanner.svelte";
   import { EXAMPLE_OWNER_NAME } from "./lib/exampleData";
@@ -250,6 +251,11 @@
     };
   }
 
+  /** The part whose "get to know" wizard is open, or null. */
+  let notesPartId = $state<string | null>(null);
+  const notesPart = $derived(
+    notesPartId === null ? null : (store.parts.find((part) => part.id === notesPartId) ?? null),
+  );
   /**
    * The group modal's target: a new group (with any members to start
    * ticked), an existing one, or null when closed. Local to App rather than
@@ -507,6 +513,7 @@
           ondelete={(id) => store.deletePart(id)}
           onfeelings={(id, feelings) => store.setFeelings(id, feelings)}
           ontoggleactive={(id) => store.toggleActive(id)}
+          oncliniciannotes={(id) => (notesPartId = id)}
           onblended={(id, blended) => store.setBlended(id, blended)}
           memberOf={groupsForPart(selected.id, store.groups)}
           onnewgroup={(id) => (editingGroup = { kind: "new", memberIds: [id] })}
@@ -574,6 +581,20 @@
         const target = store.editing;
         if (target?.kind === "existing") store.updatePart(target.id, draft);
         else store.addPart(draft);
+      }}
+    />
+  {/key}
+{/if}
+
+{#if notesPart}
+  {@const target = notesPart}
+  {#key target.id}
+    <ClinicianNotesWizard
+      part={target}
+      oncancel={() => (notesPartId = null)}
+      onsave={(notes) => {
+        store.setClinicianNotes(target.id, notes);
+        notesPartId = null;
       }}
     />
   {/key}

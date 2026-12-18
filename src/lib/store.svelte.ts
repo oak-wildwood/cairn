@@ -1,3 +1,4 @@
+import { trimClinicianNotes } from "./clinicianNotes";
 import { fixtureFromQuery } from "./devFixtures";
 import { EXAMPLE_CONNECTIONS, EXAMPLE_PARTS } from "./exampleData";
 import {
@@ -8,6 +9,7 @@ import {
 } from "./layout";
 import { loadState } from "./persistence";
 import type {
+  ClinicianNotes,
   Connection,
   EndpointId,
   GroupColor,
@@ -437,6 +439,17 @@ class MapStore {
     this.showingExample = false;
     this.parts = this.parts.map((part) =>
       part.id === id ? { ...part, active: !part.active } : part,
+    );
+  }
+
+  /**
+   * Save the "get to know this part" answers from the wizard, which edits
+   * them on their own rather than through the edit modal.
+   */
+  setClinicianNotes(id: string, notes: ClinicianNotes): void {
+    this.showingExample = false;
+    this.parts = this.parts.map((part) =>
+      part.id === id ? { ...part, clinicianNotes: trimClinicianNotes(notes) } : part,
     );
   }
 
