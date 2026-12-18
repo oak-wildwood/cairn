@@ -16,6 +16,7 @@ export function makePart(overrides: Partial<Part> = {}): Part {
     trigger: "",
     positiveIntention: "",
     fears: "",
+    burden: "",
     origins: "",
     notes: "",
     status: "",

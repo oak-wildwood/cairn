@@ -148,6 +148,7 @@
   let trigger = $state(initial?.trigger ?? "");
   let positiveIntention = $state(initial?.positiveIntention ?? "");
   let fears = $state(initial?.fears ?? "");
+  let burden = $state(initial?.burden ?? "");
   let origins = $state(initial?.origins ?? "");
   let notes = $state(initial?.notes ?? "");
 
@@ -186,6 +187,7 @@
       trigger: trigger.trim(),
       positiveIntention: positiveIntention.trim(),
       fears: fears.trim(),
+      burden: burden.trim(),
       origins: origins.trim(),
       notes: notes.trim(),
       // An existing part keeps whatever position it was dragged to; a new one
@@ -355,6 +357,20 @@
           autocomplete="off"
           {...NO_AUTOFILL}
           placeholder="What is it afraid would happen if it stopped?"
+        ></textarea>
+      </p>
+
+      <p class="field">
+        <label for="part-burden">Burden</label>
+        <!-- Taller than its neighbours: a burden is often several things at
+             once (a belief, a feeling, a sensation), written one per line. -->
+        <textarea
+          id="part-burden"
+          rows="4"
+          bind:value={burden}
+          autocomplete="off"
+          {...NO_AUTOFILL}
+          placeholder="What does it carry that isn't its own? A belief, a feeling, a sensation… (most often an exile's)"
         ></textarea>
       </p>
 

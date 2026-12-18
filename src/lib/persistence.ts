@@ -62,6 +62,8 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
     isString(part.trigger) &&
     isString(part.positiveIntention) &&
     isString(part.fears) &&
+    // Absent on every part saved before the field existed; see `StoredPart`.
+    (part.burden === undefined || isString(part.burden)) &&
     isString(part.origins) &&
     isString(part.notes) &&
     isString(part.status) &&
@@ -71,15 +73,21 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
 }
 
 /**
- * A `Part` as it may sit in storage: `blended` arrived after schema 2
- * without a version bump, so a part saved before it has none. Absence means
- * "not rated", which is exactly what an older part means — the same
- * reasoning as `ownerName` in `types.ts` — so it is filled in on the way in
- * (`withBlended`) rather than stranding real maps behind a migration.
+ * A `Part` as it may sit in storage. Fields added after schema 2 arrived
+ * without a version bump, so a part saved before one of them simply lacks
+ * it. That is not a blob an older build would misread — the same reasoning
+ * as `ownerName` in `types.ts` — so each is filled in on the way in
+ * (`withPartDefaults`) rather than stranding real maps behind a migration:
+ *
+ * - `burden`: absent reads as "nothing recorded yet", "".
+ * - `blended`: absent reads as "not rated", null.
  */
-type StoredPart = Omit<Part, "blended"> & { blended?: number | null };
+type StoredPart = Omit<Part, "burden" | "blended"> & {
+  burden?: string;
+  blended?: number | null;
+};
 
-/** A `PersistedState` whose parts may predate `blended`. */
+/** A `PersistedState` whose parts may predate the fields above. */
 type StoredState = Omit<PersistedState, "parts"> & { parts: StoredPart[] };
 
 /** Absent, null, or a whole number on the scale. Anything else is corrupt. */
@@ -215,11 +223,15 @@ function migrateState(state: LegacyPersistedState): StoredState {
   };
 }
 
-/** Mark every part saved before `blended` existed as not rated. */
-function withBlended(state: StoredState): PersistedState {
+/** Fill in each field a part saved before it existed lacks; see `StoredPart`. */
+function withPartDefaults(state: StoredState): PersistedState {
   return {
     ...state,
-    parts: state.parts.map((part) => ({ ...part, blended: part.blended ?? null })),
+    parts: state.parts.map((part) => ({
+      ...part,
+      burden: part.burden ?? "",
+      blended: part.blended ?? null,
+    })),
   };
 }
 
@@ -317,13 +329,13 @@ export function parseMap(text: string): PersistedState | null {
 function readPersistedState(parsed: unknown): PersistedState | null {
   if (isPersistedState(parsed)) {
     return withResolvableGroups(
-      withNormalizedFeelings(withResolvableConnections(withBlended(parsed))),
+      withNormalizedFeelings(withResolvableConnections(withPartDefaults(parsed))),
     );
   }
   if (isLegacyPersistedState(parsed)) {
     return withResolvableGroups(
       withNormalizedFeelings(
-        withResolvableConnections(withBlended(migrateState(parsed))),
+        withResolvableConnections(withPartDefaults(migrateState(parsed))),
       ),
     );
   }
