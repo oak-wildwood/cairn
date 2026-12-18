@@ -21,6 +21,13 @@ describe("blended style preference", () => {
     expect(loadBlendedStyle()).toBe("tide");
   });
 
+  it("reads a choice saved by an earlier visit under its own key, apart from the map's", () => {
+    localStorage.setItem("cairn.blended-style.v1", "constellation");
+    expect(loadBlendedStyle()).toBe("constellation");
+    saveBlendedStyle("tide");
+    expect(localStorage.getItem("cairn.map.v1")).toBeNull();
+  });
+
   it("ignores a saved value that isn't a style", () => {
     localStorage.setItem("cairn.blended-style.v1", "eclipse");
     expect(loadBlendedStyle()).toBe("tide");
