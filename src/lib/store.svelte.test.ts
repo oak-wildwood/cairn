@@ -4,7 +4,7 @@ import { computeLayout } from "./layout";
 import { store } from "./store.svelte";
 import { SELF_ID } from "./types";
 import { emptyClinicianNotes } from "./clinicianNotes";
-import { makePart } from "./testParts";
+import { makeGroup, makePart } from "./testParts";
 
 /**
  * `store` is a module-level singleton (see store.svelte.ts), so every test
@@ -27,6 +27,23 @@ describe("deletePart", () => {
 
     expect(store.parts.map((part) => part.id)).toEqual(["b", "c"]);
     expect(store.connections.map((connection) => connection.id)).toEqual(["c3"]);
+  });
+
+  it("removes the part from every group, and keeps the groups", () => {
+    store.parts = [makePart({ id: "a" }), makePart({ id: "b" })];
+    store.groups = [
+      makeGroup({ id: "g1", memberIds: ["a", "b"] }),
+      makeGroup({ id: "g2", memberIds: ["a"] }),
+      makeGroup({ id: "g3", memberIds: ["b"] }),
+    ];
+
+    store.deletePart("a");
+
+    expect(store.groups.map((group) => [group.id, group.memberIds])).toEqual([
+      ["g1", ["b"]],
+      ["g2", []],
+      ["g3", ["b"]],
+    ]);
   });
 
   it("clears the selection when the deleted part was selected", () => {
@@ -197,6 +214,17 @@ describe("visiblePartIds", () => {
     expect(store.tagFilter).toEqual(["shame"]);
     expect(store.visiblePartIds).toEqual(["a"]);
   });
+
+  it("narrows to the group filter on its own", () => {
+    store.parts = [makePart({ id: "a" }), makePart({ id: "b" }), makePart({ id: "c" })];
+    store.groups = [
+      makeGroup({ id: "g1", memberIds: ["c", "a"] }),
+      makeGroup({ id: "g2", memberIds: ["b"] }),
+    ];
+    store.setGroupFilter("g1");
+    expect(store.groupFilter).toBe("g1");
+    expect(store.visiblePartIds).toEqual(["a", "c"]);
+  });
 });
 
 describe("hasActiveFilter", () => {
@@ -217,6 +245,123 @@ describe("hasActiveFilter", () => {
   it("is true for a tag filter alone", () => {
     store.setTagFilter(["shame"]);
     expect(store.hasActiveFilter).toBe(true);
+  });
+
+  it("is true for a group filter alone", () => {
+    store.setGroupFilter("g1");
+    expect(store.hasActiveFilter).toBe(true);
+  });
+});
+
+describe("filterSnapshot / clearFilters / restoreFilters", () => {
+  function narrowEverything(): void {
+    store.setFilter("manager");
+    store.toggleActiveOnlyFilter();
+    store.setTagFilter(["shame"]);
+    store.setGroupFilter("g1");
+  }
+
+  it("clears all four filters, the group filter included", () => {
+    narrowEverything();
+    store.clearFilters();
+    expect(store.activeFilter).toBeNull();
+    expect(store.activeOnlyFilter).toBe(false);
+    expect(store.tagFilter).toEqual([]);
+    expect(store.groupFilter).toBeNull();
+    expect(store.hasActiveFilter).toBe(false);
+  });
+
+  it("puts back exactly the filters it captured", () => {
+    narrowEverything();
+    const snapshot = store.filterSnapshot();
+    store.clearFilters();
+    store.restoreFilters(snapshot);
+    expect(store.activeFilter).toBe("manager");
+    expect(store.activeOnlyFilter).toBe(true);
+    expect(store.tagFilter).toEqual(["shame"]);
+    expect(store.groupFilter).toBe("g1");
+  });
+
+  it("restores an unfiltered state as unfiltered", () => {
+    const snapshot = store.filterSnapshot();
+    narrowEverything();
+    store.restoreFilters(snapshot);
+    expect(store.hasActiveFilter).toBe(false);
+  });
+
+  it("keeps the captured tags apart from later changes", () => {
+    store.setTagFilter(["shame"]);
+    const snapshot = store.filterSnapshot();
+    store.tagFilter.push("anger");
+    store.restoreFilters(snapshot);
+    expect(store.tagFilter).toEqual(["shame"]);
+  });
+});
+
+describe("groups", () => {
+  beforeEach(() => {
+    store.parts = [makePart({ id: "a" }), makePart({ id: "b" })];
+    store.showingExample = true;
+  });
+
+  it("adds a group with a trimmed name, and returns its id", () => {
+    const id = store.addGroup("  Guards  ", "sage", ["a"]);
+    expect(store.groups).toEqual([
+      { id, name: "Guards", color: "sage", memberIds: ["a"] },
+    ]);
+    expect(store.showingExample).toBe(false);
+  });
+
+  it("refuses a group with no name", () => {
+    expect(store.addGroup("   ", "teal", ["a"])).toBeNull();
+    expect(store.groups).toEqual([]);
+    expect(store.showingExample).toBe(true);
+  });
+
+  it("keeps only members that are parts, each once", () => {
+    store.addGroup("Guards", "teal", ["b", "missing", "a", "b", SELF_ID]);
+    expect(store.groups[0].memberIds).toEqual(["b", "a"]);
+  });
+
+  it("updates only the named group", () => {
+    store.groups = [
+      makeGroup({ id: "g1", name: "One", memberIds: ["a"] }),
+      makeGroup({ id: "g2", name: "Two", memberIds: ["a"] }),
+    ];
+    store.updateGroup("g1", { name: " Renamed ", color: "mint", memberIds: ["b", "gone"] });
+    expect(store.groups).toEqual([
+      { id: "g1", name: "Renamed", color: "mint", memberIds: ["b"] },
+      makeGroup({ id: "g2", name: "Two", memberIds: ["a"] }),
+    ]);
+    expect(store.showingExample).toBe(false);
+  });
+
+  it("keeps the old name when an update's name is blank", () => {
+    store.groups = [makeGroup({ id: "g1", name: "One" })];
+    store.updateGroup("g1", { name: " ", color: "teal", memberIds: [] });
+    expect(store.groups[0].name).toBe("One");
+  });
+
+  it("deletes a group without touching its members", () => {
+    store.groups = [makeGroup({ id: "g1", memberIds: ["a"] }), makeGroup({ id: "g2" })];
+    store.deleteGroup("g1");
+    expect(store.groups.map((group) => group.id)).toEqual(["g2"]);
+    expect(store.parts.map((part) => part.id)).toEqual(["a", "b"]);
+    expect(store.showingExample).toBe(false);
+  });
+
+  it("clears the group filter when its group is deleted", () => {
+    store.groups = [makeGroup({ id: "g1" }), makeGroup({ id: "g2" })];
+    store.setGroupFilter("g1");
+    store.deleteGroup("g1");
+    expect(store.groupFilter).toBeNull();
+  });
+
+  it("leaves a different group's filter alone", () => {
+    store.groups = [makeGroup({ id: "g1" }), makeGroup({ id: "g2" })];
+    store.setGroupFilter("g2");
+    store.deleteGroup("g1");
+    expect(store.groupFilter).toBe("g2");
   });
 });
 
@@ -253,11 +398,15 @@ describe("startFresh", () => {
     store.setFilter("manager");
     store.toggleActiveOnlyFilter();
     store.setTagFilter(["shame"]);
+    store.groups = [makeGroup({ id: "g1", memberIds: ["a"] })];
+    store.setGroupFilter("g1");
 
     store.startFresh("Someone");
 
     expect(store.parts).toEqual([]);
     expect(store.connections).toEqual([]);
+    expect(store.groups).toEqual([]);
+    expect(store.groupFilter).toBeNull();
     expect(store.selectedPartId).toBeNull();
     expect(store.activeFilter).toBeNull();
     expect(store.activeOnlyFilter).toBe(false);
@@ -346,13 +495,17 @@ describe("replaceAll", () => {
     store.setFilter("exile");
     store.toggleActiveOnlyFilter();
     store.setTagFilter(["shame"]);
+    store.setGroupFilter("old-group");
     store.showingExample = true;
 
     const parts = [makePart({ id: "a" }), makePart({ id: "b" })];
     const connections = [{ id: "c1", sourceId: "a", targetId: "b", label: "protects" }];
-    store.replaceAll(parts, connections, "Demo User");
+    const groups = [makeGroup({ id: "g1", memberIds: ["a"] })];
+    store.replaceAll(parts, connections, "Demo User", groups);
 
     expect(store.parts).toEqual(parts);
+    expect(store.groups).toEqual(groups);
+    expect(store.groupFilter).toBeNull();
     expect(store.connections).toEqual(connections);
     expect(store.ownerName).toBe("Demo User");
     expect(store.selectedPartId).toBeNull();

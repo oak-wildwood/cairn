@@ -1,14 +1,16 @@
 import { trimClinicianNotes } from "./clinicianNotes";
 import { fixtureFromQuery } from "./devFixtures";
 import { EXAMPLE_CONNECTIONS, EXAMPLE_PARTS } from "./exampleData";
-import { connectionEdgeKey, survivesFilters } from "./layout";
+import { connectionEdgeKey, groupsForPart, survivesFilters } from "./layout";
 import { loadState } from "./persistence";
 import type {
   ClinicianNotes,
   Connection,
   EndpointId,
+  GroupColor,
   Part,
   PartDraft,
+  PartGroup,
   Point,
   SectorRole,
 } from "./types";
@@ -31,6 +33,14 @@ const restored = loadState();
  */
 const fixture = fixtureFromQuery();
 
+/** The legend's four filters, as `MapStore.filterSnapshot` captures them. */
+export interface FilterSnapshot {
+  role: SectorRole | null;
+  activeOnly: boolean;
+  tags: string[];
+  group: string | null;
+}
+
 /**
  * The map's shared reactive state.
  *
@@ -48,6 +58,12 @@ class MapStore {
   connections = $state<Connection[]>(
     fixture?.connections ?? restored?.connections ?? [...EXAMPLE_CONNECTIONS],
   );
+
+  /**
+   * The map's groups, in the order the legend lists them. The sample map has
+   * none: grouping is something a person does to their own map.
+   */
+  groups = $state<PartGroup[]>(fixture ? [] : (restored?.groups ?? []));
 
   /**
    * Whether what's on screen is still the untouched sample map. A stored map
@@ -104,9 +120,53 @@ class MapStore {
     this.tagFilter = tags;
   }
 
-  /** Whether the legend has anything narrowed right now, across all three filters. */
+  /**
+   * The group the legend is filtering to, or null for none. View state, not
+   * map data, for the same reason `activeFilter` is.
+   */
+  groupFilter = $state<string | null>(null);
+
+  setGroupFilter(groupId: string | null): void {
+    this.groupFilter = groupId;
+  }
+
+  /**
+   * The four legend filters as they stand, for putting back with
+   * `restoreFilters` after something has had to clear them, as the PDF
+   * export's "Every part" scope does. Kept here beside the filters so that a
+   * fifth filter is added to the snapshot in the same place it is declared,
+   * instead of being missed by a caller that lists them one by one.
+   */
+  filterSnapshot(): FilterSnapshot {
+    return {
+      role: this.activeFilter,
+      activeOnly: this.activeOnlyFilter,
+      tags: [...this.tagFilter],
+      group: this.groupFilter,
+    };
+  }
+
+  /** Clear every legend filter at once. */
+  clearFilters(): void {
+    this.activeFilter = null;
+    this.activeOnlyFilter = false;
+    this.tagFilter = [];
+    this.groupFilter = null;
+  }
+
+  restoreFilters(snapshot: FilterSnapshot): void {
+    this.activeFilter = snapshot.role;
+    this.activeOnlyFilter = snapshot.activeOnly;
+    this.tagFilter = [...snapshot.tags];
+    this.groupFilter = snapshot.group;
+  }
+
+  /** Whether the legend has anything narrowed right now, across all four filters. */
   readonly hasActiveFilter = $derived(
-    this.activeFilter !== null || this.activeOnlyFilter || this.tagFilter.length > 0,
+    this.activeFilter !== null ||
+      this.activeOnlyFilter ||
+      this.tagFilter.length > 0 ||
+      this.groupFilter !== null,
   );
 
   /**
@@ -122,11 +182,18 @@ class MapStore {
   readonly visiblePartIds = $derived(
     this.parts
       .filter((part) =>
-        survivesFilters(part.role, part.active, part.feelings, {
-          activeFilter: this.activeFilter,
-          activeOnlyFilter: this.activeOnlyFilter,
-          tagFilter: this.tagFilter,
-        }),
+        survivesFilters(
+          part.role,
+          part.active,
+          part.feelings,
+          groupsForPart(part.id, this.groups).map((group) => group.id),
+          {
+            activeFilter: this.activeFilter,
+            activeOnlyFilter: this.activeOnlyFilter,
+            tagFilter: this.tagFilter,
+            groupFilter: this.groupFilter,
+          },
+        ),
       )
       .map((part) => part.id),
   );
@@ -178,6 +245,14 @@ class MapStore {
       (connection) =>
         connection.sourceId !== id && connection.targetId !== id,
     );
+    // Same reasoning as the connections above: a member id that resolves to
+    // nothing would outlive the part in localStorage. The group itself stays,
+    // even if this empties it — a team someone named is still theirs to fill.
+    this.groups = this.groups.map((group) =>
+      group.memberIds.includes(id)
+        ? { ...group, memberIds: group.memberIds.filter((member) => member !== id) }
+        : group,
+    );
     if (this.selectedPartId === id) this.selectedPartId = null;
   }
 
@@ -195,6 +270,7 @@ class MapStore {
     this.ownerName = ownerName.trim();
     this.parts = [];
     this.connections = [];
+    this.groups = [];
     this.selectedPartId = null;
     this.selectedConnectionId = null;
     this.editing = null;
@@ -203,6 +279,7 @@ class MapStore {
     this.activeFilter = null;
     this.activeOnlyFilter = false;
     this.tagFilter = [];
+    this.groupFilter = null;
   }
 
   /**
@@ -214,11 +291,13 @@ class MapStore {
     parts: Part[],
     connections: Connection[],
     ownerName: string,
+    groups: PartGroup[],
   ): void {
     this.showingExample = false;
     this.ownerName = ownerName;
     this.parts = parts;
     this.connections = connections;
+    this.groups = groups;
     this.selectedPartId = null;
     this.selectedConnectionId = null;
     this.editing = null;
@@ -227,6 +306,7 @@ class MapStore {
     this.activeFilter = null;
     this.activeOnlyFilter = false;
     this.tagFilter = [];
+    this.groupFilter = null;
   }
 
   startAdding(): void {
@@ -377,6 +457,60 @@ class MapStore {
     this.parts = this.parts.map((part) =>
       part.id === id ? { ...part, feelings } : part,
     );
+  }
+
+  /**
+   * Create a group and return its id. A name that trims to nothing is
+   * refused rather than stored: an unnamed group would show in the legend as
+   * a blank row nobody could tell apart from the next one. Member ids that
+   * aren't parts are dropped for the same reason `deletePart` cascades.
+   */
+  addGroup(name: string, color: GroupColor, memberIds: readonly string[]): string | null {
+    const trimmed = name.trim();
+    if (trimmed === "") return null;
+    this.showingExample = false;
+    const group: PartGroup = {
+      id: crypto.randomUUID(),
+      name: trimmed,
+      color,
+      memberIds: this.resolvableMembers(memberIds),
+    };
+    this.groups = [...this.groups, group];
+    return group.id;
+  }
+
+  /** Rename, recolour or re-member a group. An empty name keeps the old one. */
+  updateGroup(
+    id: string,
+    changes: { name: string; color: GroupColor; memberIds: readonly string[] },
+  ): void {
+    this.showingExample = false;
+    const trimmed = changes.name.trim();
+    this.groups = this.groups.map((group) =>
+      group.id === id
+        ? {
+            ...group,
+            name: trimmed === "" ? group.name : trimmed,
+            color: changes.color,
+            memberIds: this.resolvableMembers(changes.memberIds),
+          }
+        : group,
+    );
+  }
+
+  /** Delete a group. Its members are untouched — only the grouping goes. */
+  deleteGroup(id: string): void {
+    this.showingExample = false;
+    this.groups = this.groups.filter((group) => group.id !== id);
+    // A filter naming a group that no longer exists would fade every part on
+    // the map with nothing left in the legend to explain why.
+    if (this.groupFilter === id) this.groupFilter = null;
+  }
+
+  /** Keep only ids naming a real part, each once, in the order given. */
+  private resolvableMembers(memberIds: readonly string[]): string[] {
+    const ids = new Set(this.parts.map((part) => part.id));
+    return [...new Set(memberIds)].filter((id) => ids.has(id));
   }
 
   /** Every connection touching a part, in either direction. */

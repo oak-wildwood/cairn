@@ -8,10 +8,10 @@
   import { partCaption } from "../layout";
   import { reducedMotion, sheet } from "../phone.svelte";
   import type { Snippet } from "svelte";
-  import { ACTIVE_TOGGLE, ROLES } from "../theme";
+  import { ACTIVE_TOGGLE, GROUP_COLORS, ROLES } from "../theme";
   import ActiveBadge from "./ActiveBadge.svelte";
   import { SELF_ID } from "../types";
-  import type { Connection, EndpointId, Part } from "../types";
+  import type { Connection, EndpointId, Part, PartGroup } from "../types";
 
   interface Props {
     part: Part;
@@ -29,6 +29,12 @@
     ontoggleactive: (id: string) => void;
     /** Opens the "get to know this part" wizard. */
     oncliniciannotes?: (id: string) => void;
+    /** The groups this part belongs to, in the map's group order. */
+    memberOf?: readonly PartGroup[];
+    /** Start a new group with this part already in it. */
+    onnewgroup?: (id: string) => void;
+    /** Open a group's editor. */
+    oneditgroup?: (groupId: string) => void;
     /** The app's logo and wordmark, for the "Back to map" bar that an
      * expanded phone sheet leaves showing above it. */
     brand: Snippet;
@@ -44,6 +50,9 @@
     onfeelings,
     ontoggleactive,
     oncliniciannotes,
+    memberOf = [],
+    onnewgroup,
+    oneditgroup,
     brand,
   }: Props = $props();
 
@@ -467,6 +476,41 @@
         {/if}
       </section>
 
+      <section class="relations groups">
+        <h3 class="section-title">Groups</h3>
+        <div class="group-row">
+          {#if memberOf.length > 0}
+            <ul class="group-list">
+              {#each memberOf as group (group.id)}
+                <li>
+                  <button
+                    type="button"
+                    class="group-chip"
+                    style:--chip={GROUP_COLORS[group.color].color}
+                    aria-label="Edit group {group.name}"
+                    onclick={() => oneditgroup?.(group.id)}
+                  >
+                    <span class="group-dot" aria-hidden="true"></span>
+                    {group.name}
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="empty">Not in a group.</p>
+          {/if}
+          <!-- data-export-hide: a live control, same as the close button. -->
+          <button
+            type="button"
+            class="edit-feelings"
+            data-export-hide
+            onclick={() => onnewgroup?.(part.id)}
+          >
+            + New group
+          </button>
+        </div>
+      </section>
+
       <section class="relations" data-tour="detail-connections">
         <h3 class="section-title">Connections</h3>
         {#if relations.length === 0}
@@ -814,6 +858,54 @@
 
   .wizard-start {
     margin-top: 0.75rem;
+  }
+
+  .group-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .group-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The halo's colour, carried over so the panel and the map agree on which
+     group is which. */
+  .group-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--chip);
+    border-radius: 999px;
+    background: none;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .group-chip:hover {
+    color: var(--text-bright);
+  }
+
+  .group-chip:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .group-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--chip);
   }
 
   .relation-list {

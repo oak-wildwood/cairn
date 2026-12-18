@@ -1,5 +1,5 @@
 import { emptyClinicianNotes } from "./clinicianNotes";
-import type { Part } from "./types";
+import type { Part, PartGroup } from "./types";
 
 /**
  * A minimal, schema-valid part for tests that only care about a few fields.
@@ -24,6 +24,17 @@ export function makePart(overrides: Partial<Part> = {}): Part {
     clinicianNotes: emptyClinicianNotes(),
     x: null,
     y: null,
+    ...overrides,
+  };
+}
+
+/** A minimal group, for tests about membership rather than presentation. */
+export function makeGroup(overrides: Partial<PartGroup> = {}): PartGroup {
+  return {
+    id: "test-group",
+    name: "Test Group",
+    color: "teal",
+    memberIds: [],
     ...overrides,
   };
 }
