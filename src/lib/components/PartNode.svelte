@@ -85,7 +85,6 @@
    */
   const ACTIVE_TOGGLE_POSITION = polarToPoint(135, NODE.radius);
 
-
   function handleConnectStart(event: PointerEvent): void {
     if (event.button !== 0) return;
     // Without this the node's own pointerdown also fires and the node starts

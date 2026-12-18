@@ -323,7 +323,8 @@ export const ACTIVE_TOGGLE = {
  *
  * Constellation: ten small dots along the inside bottom of the circle, the
  * rating lighting that many. The one way the exact number can be counted off
- * a printed map. Lit dots are the label's near-white; unlit ones are faint
+ * a printed map. Lit dots are the star-field white (`STAR_COLOR`), so they
+ * read as small stars against the node; unlit ones are faint
  * role colour, so all ten always show where the scale ends. The arc stays
  * below the label's two lines and clear of the active badge.
  *
@@ -343,7 +344,7 @@ export const BLENDED_CONSTELLATION = {
   spanDeg: 100,
   litRadius: 2.1,
   unlitRadius: 1.6,
-  litColor: "#F4F1E8",
+  litColor: STAR_COLOR,
   unlitOpacity: 0.35,
 } as const;
 
