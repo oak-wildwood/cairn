@@ -88,4 +88,4 @@ endorsed by or connected to any other app in this space.
 
 ## License
 
-MIT — see [`LICENSE`](./LICENSE).
+Proprietary. Copyright (c) 2026 Oak Wildwood, all rights reserved — see [`LICENSE`](./LICENSE).

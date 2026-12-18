@@ -45,7 +45,8 @@ protector/exile bond drawn one-way is a half-drawn bond however it was first dra
   users that their data never leaves the browser. One `fetch` makes that a lie, and
   the data in question is a person's account of their own mind.
 - **No real parts data in the repo, ever** — not in fixtures, not in a screenshot, not
-  in a commit message. This repo is public. Demo data stays the six generic names
+  in a commit message. Treat the repo as public even while it is private: history and
+  screenshots outlive a visibility setting. Demo data stays the six generic names
   already in `exampleData.ts`.
 - **Never hand-edit `public/logo-96.png`, `public/logo-192.png`, or
   `design/cairn-icon-transparent.png`.** `tools/make-logo.py` regenerates all three
