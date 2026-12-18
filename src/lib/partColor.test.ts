@@ -16,6 +16,8 @@ describe("isPartColor", () => {
     // Anchored at both ends, not just somewhere in the string.
     expect(isPartColor("x#f08a7e")).toBe(false);
     expect(isPartColor("#f08a7ex")).toBe(false);
+    // Only a string: something that merely prints as a colour isn't one.
+    expect(isPartColor({ toString: () => "#f08a7e" })).toBe(false);
   });
 });
 

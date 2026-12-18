@@ -456,6 +456,20 @@ describe("role colours switch", () => {
     expect(store.parts[0].color).toBe("#f08a7e");
   });
 
+  it("compares against the part being edited, not another one", () => {
+    store.parts = [makePart({ id: "a", color: "#f08a7e" }), makePart({ id: "b", color: "#5cc8b0" })];
+    store.setShowRoleColors(true);
+    // "b" keeps its own colour; "a" having this colour is irrelevant.
+    store.updatePart("b", draft("#5cc8b0"));
+    expect(store.showRoleColors).toBe(true);
+  });
+
+  it("ignores an edit to a part that isn't there", () => {
+    store.parts = [makePart({ id: "a" })];
+    expect(() => store.updatePart("missing", draft("#5cc8b0"))).not.toThrow();
+    expect(store.parts.map((part) => part.id)).toEqual(["a"]);
+  });
+
   it("resets when the map is cleared or replaced", () => {
     store.setShowRoleColors(true);
     store.startFresh("");
