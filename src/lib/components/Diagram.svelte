@@ -4,6 +4,9 @@
     computeLayout,
     computeViewBox,
     connectionEdgeKey,
+    groupsForPart,
+    haloArcPath,
+    haloLabel,
     reciprocalConnectionIds,
     survivesFilters,
   } from "../layout";
@@ -14,6 +17,10 @@
     BACKGROUND_GRADIENT,
     FILTER_FADE,
     GLOW_FILTER,
+    GROUP_COLORS,
+    GROUP_HALO,
+    GROUP_HALO_HOVER,
+    GROUP_TOOLTIP,
     NODE,
     ROLES,
     SECTOR_LABEL_POSITIONS,
@@ -32,6 +39,7 @@
     Connection,
     EndpointId,
     Part,
+    PartGroup,
     Point,
     SectorRole,
   } from "../types";
@@ -61,6 +69,12 @@
     activeOnlyFilter: boolean;
     /** The tags the legend is filtering to. Empty means no tag filter. */
     tagFilter: readonly string[];
+    /** The map's groups, drawn as halos round their members. */
+    groups?: readonly PartGroup[];
+    /** The group the legend is filtering to, or null for none. */
+    groupFilter?: string | null;
+    /** A group the legend is pointing at, lit up across the map. */
+    highlightGroupId?: string | null;
     /**
      * False on a phone: parts can't be dragged, connections can't be drawn,
      * and a connection's label is read-only. Each is a pointer gesture too
@@ -96,6 +110,9 @@
     activeFilter,
     activeOnlyFilter,
     tagFilter,
+    groups = [],
+    groupFilter = null,
+    highlightGroupId = null,
     editable = true,
     blendedStyle = "tide",
     element = $bindable(null),
@@ -328,7 +345,8 @@
     if (event.button !== 0) return;
     const ctm = element?.getScreenCTM();
     if (!ctm) return;
-    (event.currentTarget as SVGRectElement).setPointerCapture(
+    // The backdrop, or a halo band handing its press on (see `.halo-hits`).
+    (event.currentTarget as Element).setPointerCapture(
       event.pointerId,
     );
     backdropPointers.set(event.pointerId, {
@@ -580,7 +598,47 @@
    * `survives` runs once per part and twice per connection, and the three
    * filters are the same for every one of those calls in a given render.
    */
-  const currentFilters = $derived({ activeFilter, activeOnlyFilter, tagFilter });
+  const currentFilters = $derived({ activeFilter, activeOnlyFilter, tagFilter, groupFilter });
+
+  /** Each part's groups, worked out once per render rather than per call. */
+  const groupsByPart = $derived(
+    new Map(parts.map((part) => [part.id, groupsForPart(part.id, groups)])),
+  );
+
+  /**
+   * Whose group label is showing: a part whose crown the pointer is over, or
+   * failing that one with keyboard focus. Local view state, like `drawing`.
+   */
+  let hoveredHaloPartId = $state<string | null>(null);
+  let focusedPartId = $state<string | null>(null);
+  const labelPartId = $derived(drawing ? null : (hoveredHaloPartId ?? focusedPartId));
+  const labelGroups = $derived(
+    labelPartId === null ? [] : (groupsByPart.get(labelPartId) ?? []),
+  );
+  const label = $derived(haloLabel(labelGroups));
+  const labelPosition = $derived(labelPartId === null ? null : positions.get(labelPartId));
+
+  /**
+   * The teams lit up across the map: the groups of the halo under the
+   * pointer, or the group the legend is pointing at.
+   */
+  const highlightedGroupIds = $derived.by((): string[] | null => {
+    if (hoveredHaloPartId !== null && !drawing) return groupIdsOf(hoveredHaloPartId);
+    return highlightGroupId === null ? null : [highlightGroupId];
+  });
+
+  /** The parts with at least one halo, for the hover bands. */
+  const haloedParts = $derived(
+    parts.filter((part) => (groupsByPart.get(part.id)?.length ?? 0) > 0),
+  );
+
+  /** A band over the full stack of rings, whichever ones a part draws. */
+  const HIT_RADIUS =
+    GROUP_HALO.firstRingRadius + ((GROUP_HALO.maxRings - 1) * GROUP_HALO.ringSpacing) / 2;
+
+  function groupIdsOf(id: EndpointId): string[] {
+    return (groupsByPart.get(id) ?? []).map((group) => group.id);
+  }
 
   /**
    * Whether an endpoint survives the current filters.
@@ -596,12 +654,13 @@
    * a manager, firefighter or exile.
    */
   function survives(
+    id: EndpointId,
     role: Part["role"] | typeof SELF_ID,
     active: boolean,
     tags: readonly string[],
   ): boolean {
     if (role === SELF_ID) return true;
-    return survivesFilters(role, active, tags, currentFilters);
+    return survivesFilters(role, active, tags, groupIdsOf(id), currentFilters);
   }
 
   /**
@@ -782,6 +841,45 @@
     >
   {/each}
 
+  <!--
+    Hover bands over each grouped part's crown. A layer of their own, under
+    the connectors and the nodes, rather than inside PartNode: inside the
+    node's own group, entering one would count as hovering the node (popping
+    its connection handles) and pressing on it would start a drag. Under the
+    connectors so a connector's end, which runs through the band, can still
+    be clicked. A band is otherwise canvas, so a press on it is handed to the
+    backdrop's own handlers: panning, pinching and clicking to clear all start
+    there as they would a few pixels further out.
+  -->
+  {#if !drawing}
+    <g class="halo-hits" aria-hidden="true" data-export-hide>
+      {#each haloedParts as part (part.id)}
+        {@const position = positions.get(part.id)}
+        {#if position}
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <path
+            class="halo-hit"
+            transform="translate({position.x}, {position.y})"
+            d={haloArcPath(HIT_RADIUS)}
+            fill="none"
+            stroke="transparent"
+            stroke-width={GROUP_HALO_HOVER.hitWidth}
+            onpointerdown={handleBackdropPointerDown}
+            onpointermove={handleBackdropPointerMove}
+            onpointerup={handleBackdropPointerUp}
+            onpointercancel={handleBackdropPointerUp}
+            onclick={handleBackdropClick}
+            onpointerenter={() => (hoveredHaloPartId = part.id)}
+            onpointerleave={() => {
+              if (hoveredHaloPartId === part.id) hoveredHaloPartId = null;
+            }}
+          />
+        {/if}
+      {/each}
+    </g>
+  {/if}
+
   <!-- connectors first, so nodes sit above them -->
   {#each drawableConnections as entry (entry.connection.id)}
     <!-- A connector fades unless both of its endpoints survive the filter:
@@ -791,8 +889,18 @@
       class="filterable"
       data-tour={entry.connection.id === TOUR_CONNECTION_ID ? "connection" : undefined}
       opacity={fade(
-        survives(entry.source.role, entry.source.active, entry.source.feelings) &&
-          survives(entry.target.role, entry.target.active, entry.target.feelings),
+        survives(
+          entry.connection.sourceId,
+          entry.source.role,
+          entry.source.active,
+          entry.source.feelings,
+        ) &&
+          survives(
+            entry.connection.targetId,
+            entry.target.role,
+            entry.target.active,
+            entry.target.feelings,
+          ),
       )}
     >
       <ConnectionPath
@@ -838,10 +946,17 @@
     {#if position}
       <g
         class="filterable"
-        opacity={fade(survives(part.role, part.active, part.feelings))}
+        opacity={fade(survives(part.id, part.role, part.active, part.feelings))}
       >
         <PartNode
           {part}
+          memberOf={groupsByPart.get(part.id) ?? []}
+          pinnedGroupId={groupFilter}
+          {highlightedGroupIds}
+          onfocuschange={(id, focused) => {
+            if (focused) focusedPartId = id;
+            else if (focusedPartId === id) focusedPartId = null;
+          }}
           {position}
           selected={part.id === selectedPartId}
           dropTarget={dropTargetId === part.id}
@@ -856,6 +971,42 @@
       </g>
     {/if}
   {/each}
+
+  <!-- On top of everything, so no neighbouring node covers it. Never in an
+       export: it only exists while something is hovered or focused. -->
+  {#if label && labelPosition}
+    <g
+      class="halo-label"
+      transform="translate({labelPosition.x}, {labelPosition.y})"
+      pointer-events="none"
+      aria-hidden="true"
+      data-export-hide
+    >
+      <rect
+        x={label.x}
+        y={label.y}
+        width={label.width}
+        height={label.height}
+        rx={GROUP_TOOLTIP.cornerRadius}
+        fill={GROUP_TOOLTIP.fill}
+        stroke={GROUP_TOOLTIP.stroke}
+      />
+      {#each label.rows as row (row.groupId)}
+        <circle
+          cx={label.x + GROUP_TOOLTIP.padX + GROUP_TOOLTIP.dotRadius}
+          cy={row.y - GROUP_TOOLTIP.fontSize * 0.35}
+          r={GROUP_TOOLTIP.dotRadius}
+          fill={GROUP_COLORS[row.color].color}
+        />
+        <text
+          x={label.x + GROUP_TOOLTIP.padX + GROUP_TOOLTIP.dotRadius * 2 + GROUP_TOOLTIP.dotGap}
+          y={row.y}
+          fill={GROUP_TOOLTIP.textColor}
+          font-size={GROUP_TOOLTIP.fontSize}>{row.name}</text
+        >
+      {/each}
+    </g>
+  {/if}
 </svg>
 
   <div class="zoom-controls" data-tour="zoom-controls" role="group" aria-label="Zoom">
@@ -917,6 +1068,15 @@
 
   .drawing-line {
     pointer-events: none;
+  }
+
+  /* Transparent, but still answers the pointer along the band's stroke. */
+  .halo-hit {
+    pointer-events: stroke;
+    cursor: help;
+    /* Canvas for every gesture but hover, so it pans like the backdrop. */
+    touch-action: none;
+    user-select: none;
   }
 
   .backdrop {

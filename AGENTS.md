@@ -111,8 +111,13 @@ protector/exile bond drawn one-way is a half-drawn bond however it was first dra
   Which one is drawn is the reader's preference (`blendedStyle.ts`), kept outside
   the map blob, so a backup never carries it.
 - **Deleting a part must delete every connection naming it,** as `sourceId` or
-  `targetId`. A dangling id survives into localStorage and outlives the session that
-  created it.
+  `targetId`, **and remove it from every group's `memberIds`.** A dangling id survives
+  into localStorage and outlives the session that created it. The group itself stays,
+  even when that empties it.
+- **A group halo is its own channel.** It is an open arc drawn outside the node's
+  selected ring, coloured from `theme.ts`'s `GROUP_COLORS`, whose hues avoid the role
+  accents and Self's gold. Drawing group membership as a node stroke, glow or fill
+  would overload a channel that already means role, status or definition.
 - **The sectors overlap and leave gaps** — manager is 270–350, exile is 140–275, so
   270–275 belongs to both, and 130–140 and 350–5 belong to neither. This is only
   survivable because `scalePoint().padding(0.5)` insets the first and last node by

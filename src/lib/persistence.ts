@@ -1,6 +1,14 @@
 import { connectionEdgeKey, isBlendedRating } from "./layout";
+import { GROUP_COLORS } from "./theme";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
-import type { Connection, Part, PartRole, PersistedState } from "./types";
+import type {
+  Connection,
+  GroupColor,
+  Part,
+  PartGroup,
+  PartRole,
+  PersistedState,
+} from "./types";
 
 /**
  * localStorage persistence for the whole map.
@@ -109,6 +117,30 @@ function isConnection(value: unknown): value is Connection {
   );
 }
 
+/** Read off the palette itself, so a colour added there is accepted here. */
+const GROUP_COLOR_KEYS = Object.keys(GROUP_COLORS) as readonly GroupColor[];
+
+function isGroup(value: unknown): value is PartGroup {
+  if (typeof value !== "object" || value === null) return false;
+  const group = value as Record<string, unknown>;
+  return (
+    isString(group.id) &&
+    isString(group.name) &&
+    isString(group.color) &&
+    GROUP_COLOR_KEYS.includes(group.color as GroupColor) &&
+    Array.isArray(group.memberIds) &&
+    group.memberIds.every(isString)
+  );
+}
+
+/** Absent is valid — see the field's note in types.ts. */
+function hasValidGroups(state: Record<string, unknown>): boolean {
+  return (
+    state.groups === undefined ||
+    (Array.isArray(state.groups) && state.groups.every(isGroup))
+  );
+}
+
 function isPersistedState(value: unknown): value is StoredState {
   if (typeof value !== "object" || value === null) return false;
   const state = value as Record<string, unknown>;
@@ -120,7 +152,8 @@ function isPersistedState(value: unknown): value is StoredState {
     state.connections.every(isConnection) &&
     // Absent is valid — see the field's note in types.ts. Only a present-but-
     // wrong-typed value makes the blob unusable.
-    (state.ownerName === undefined || isString(state.ownerName))
+    (state.ownerName === undefined || isString(state.ownerName)) &&
+    hasValidGroups(state)
   );
 }
 
@@ -132,6 +165,7 @@ interface LegacyPersistedState {
   parts: LegacyPart[];
   connections: Connection[];
   ownerName?: string;
+  groups?: PartGroup[];
 }
 
 function isLegacyPersistedState(value: unknown): value is LegacyPersistedState {
@@ -143,7 +177,10 @@ function isLegacyPersistedState(value: unknown): value is LegacyPersistedState {
     state.parts.every(isLegacyPart) &&
     Array.isArray(state.connections) &&
     state.connections.every(isConnection) &&
-    (state.ownerName === undefined || isString(state.ownerName))
+    (state.ownerName === undefined || isString(state.ownerName)) &&
+    // Schema 1 predates groups, so a real one never has them; checked anyway
+    // because migrateState spreads the whole blob forward.
+    hasValidGroups(state)
   );
 }
 
@@ -219,6 +256,25 @@ function withResolvableConnections(state: PersistedState): PersistedState {
 }
 
 /**
+ * Drop group members that aren't parts, and a member listed twice. Same
+ * reasoning as `withResolvableConnections`: the app keeps membership tidy
+ * itself, but a hand-edited or older blob may not have, and a dangling id
+ * would sit in the group invisibly forever. A group emptied by this stays —
+ * an empty group is still something someone named.
+ */
+function withResolvableGroups(state: PersistedState): PersistedState {
+  if (state.groups === undefined) return state;
+  const ids = new Set(state.parts.map((part) => part.id));
+  return {
+    ...state,
+    groups: state.groups.map((group) => ({
+      ...group,
+      memberIds: [...new Set(group.memberIds)].filter((id) => ids.has(id)),
+    })),
+  };
+}
+
+/**
  * Lowercase every feeling. `FeelingsMultiSelect` normalizes new feelings the
  * same way, but a blob written before that existed, or hand-edited, can still
  * carry "Anxious" and "anxious" as if they were two different feelings —
@@ -260,11 +316,15 @@ export function parseMap(text: string): PersistedState | null {
  */
 function readPersistedState(parsed: unknown): PersistedState | null {
   if (isPersistedState(parsed)) {
-    return withNormalizedFeelings(withResolvableConnections(withBlended(parsed)));
+    return withResolvableGroups(
+      withNormalizedFeelings(withResolvableConnections(withBlended(parsed))),
+    );
   }
   if (isLegacyPersistedState(parsed)) {
-    return withNormalizedFeelings(
-      withResolvableConnections(withBlended(migrateState(parsed))),
+    return withResolvableGroups(
+      withNormalizedFeelings(
+        withResolvableConnections(withBlended(migrateState(parsed))),
+      ),
     );
   }
   return null;

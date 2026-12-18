@@ -1,4 +1,4 @@
-import type { PartRole, SectorRole } from "./types";
+import type { GroupColor, PartRole, SectorRole } from "./types";
 
 // Stryker disable all: design constants. A mutant that changes one can only be
 // killed by a test asserting the value equals its own copy, which proves
@@ -507,3 +507,87 @@ export const TOUR = {
  * filter and nothing appears to move when it clears.
  */
 export const FILTER_FADE = 0.18;
+
+/* -------------------------------------------------------------------------- */
+/* Groups                                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * DERIVED: the source design has no groups. Every hue here is chosen to stay
+ * clear of the ones that already mean something on the canvas — the three
+ * sector accents (periwinkle, coral, orchid), unknown's lavender-grey and
+ * Self's gold — because a halo is drawn right beside a node's role-coloured
+ * stroke, and a halo that matched it would read as a second, thicker stroke
+ * rather than as a group. That leaves the greens and blue-greens, plus one
+ * violet between the manager and exile hues; `theme.test.ts` holds every
+ * pair at least `MIN_HUE_SEPARATION` degrees apart. Lightness sits near the
+ * role accents' own so no group shouts over the nodes it surrounds.
+ */
+export const GROUP_COLORS: Readonly<Record<GroupColor, { readonly label: string; readonly color: string }>> = {
+  teal: { label: "Teal", color: "#6FC3B2" },
+  sage: { label: "Sage", color: "#A6C47F" },
+  violet: { label: "Violet", color: "#A98BE3" },
+  sky: { label: "Sky", color: "#7CC6E0" },
+  mint: { label: "Mint", color: "#8AD69A" },
+};
+
+/**
+ * DERIVED: the halo drawn around each member of a group — an open arc over
+ * the top of the node, like a crown, rather than a full ring. It starts
+ * outside everything already drawn round a node: its stroke and connection
+ * handles (46), and the selected / drop-target ring (55). It leaves the
+ * bottom open (`gapDeg` either side of due south) because the caption sits
+ * there, and a ring through it would strike the text out. A part in several
+ * groups gets one arc per group, stepping outward by `ringSpacing`; past
+ * `maxRings` the arcs start to crowd the neighbouring nodes, so any further
+ * groups are listed in the detail panel only.
+ *
+ * Arcs, not a filled glow: a halo is a separate channel from the node's own
+ * stroke, whose dash already means status, and from its glow, which already
+ * means "well defined". See AGENTS.md on not overloading a channel.
+ */
+export const GROUP_HALO = {
+  firstRingRadius: 61,
+  ringSpacing: 5,
+  ringWidth: 3,
+  opacity: 0.75,
+  maxRings: 3,
+  /** Half the open span at the bottom, in degrees either side of 180°. */
+  gapDeg: 55,
+} as const;
+
+/**
+ * DERIVED: hovering a halo (or a group in the legend) lights that team up
+ * across the map. The emphasis stays inside the halo's own channel — only
+ * the arcs' opacity and width change, never a node's stroke, glow or fill.
+ * `hitWidth` is the invisible band over the crown that answers the pointer:
+ * one band for all of a part's rings, because rings 5 units apart are too
+ * fine to aim at one by one.
+ */
+export const GROUP_HALO_HOVER = {
+  emphasisOpacity: 1,
+  emphasisExtraWidth: 1,
+  /** Halos not in the highlighted team step back, but stay legible. */
+  dimOpacity: 0.25,
+  hitWidth: 20,
+} as const;
+
+/**
+ * DERIVED: the label naming a part's groups, shown above its crown while the
+ * halo is hovered or the node has keyboard focus. Type matches the connector
+ * labels (`CONNECTION.labelSize`); the surface is the panels' own dark.
+ */
+export const GROUP_TOOLTIP = {
+  fontSize: 11.5,
+  lineHeight: 17,
+  padX: 9,
+  padY: 6,
+  dotRadius: 4,
+  dotGap: 7,
+  /** Clear space between the outermost halo and the label's bottom edge. */
+  gap: 6,
+  cornerRadius: 6,
+  fill: "#12141f",
+  stroke: "#3A4058",
+  textColor: "#EDEAE0",
+} as const;

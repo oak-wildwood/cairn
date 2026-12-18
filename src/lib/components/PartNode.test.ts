@@ -2,9 +2,16 @@
 import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { tidePath } from "../layout";
-import { makePart } from "../testParts";
-import { BLENDED_CONSTELLATION, BLENDED_TIDE, NODE } from "../theme";
-import type { Part, PartRole } from "../types";
+import { makeGroup, makePart } from "../testParts";
+import {
+  BLENDED_CONSTELLATION,
+  BLENDED_TIDE,
+  GROUP_COLORS,
+  GROUP_HALO,
+  GROUP_HALO_HOVER,
+  NODE,
+} from "../theme";
+import type { Part, PartGroup, PartRole } from "../types";
 import PartNode from "./PartNode.svelte";
 
 /**
@@ -86,6 +93,95 @@ describe("PartNode stroke dash", () => {
         expect(nodeDash(makePart({ role, status, active: true }))).toBeNull();
       }
     }
+  });
+});
+
+describe("PartNode group halos", () => {
+  function renderWithGroups(
+    memberOf: readonly PartGroup[],
+    highlightedGroupIds: readonly string[] | null = null,
+  ): HTMLElement {
+    const { container } = render(PartNode, {
+      props: {
+        part: makePart({ id: "a", name: "The Fixer" }),
+        position: { x: 0, y: 0 },
+        selected: false,
+        onselect: noop,
+        onmove: noop,
+        onconnectstart: noop,
+        ontoggleactive: noop,
+        dropTarget: false,
+        drawing: false,
+        memberOf,
+        highlightedGroupIds,
+      },
+    });
+    return container;
+  }
+
+  it("draws one halo per group, in that group's colour", () => {
+    const container = renderWithGroups([
+      makeGroup({ id: "g1", color: "sage", memberIds: ["a"] }),
+      makeGroup({ id: "g2", color: "violet", memberIds: ["a"] }),
+    ]);
+    const halos = [...container.querySelectorAll("path.halo")];
+    expect(halos.map((halo) => halo.getAttribute("stroke"))).toEqual([
+      GROUP_COLORS.sage.color,
+      GROUP_COLORS.violet.color,
+    ]);
+  });
+
+  it("draws no halo for a part in no group", () => {
+    expect(renderWithGroups([]).querySelectorAll("path.halo")).toHaveLength(0);
+  });
+
+  it("leaves the node's own circle untouched: a halo is its own channel", () => {
+    const circleOf = (container: HTMLElement) => {
+      const circle = container.querySelector("g.node > circle");
+      if (!circle) throw new Error("PartNode rendered no circle");
+      return ["stroke", "stroke-width", "stroke-dasharray", "filter", "opacity", "fill"].map(
+        (name) => circle.getAttribute(name),
+      );
+    };
+    const alone = circleOf(renderWithGroups([]));
+    cleanup();
+    const grouped = circleOf(
+      renderWithGroups(
+        [
+          makeGroup({ id: "g1", color: "sage", memberIds: ["a"] }),
+          makeGroup({ id: "g2", color: "violet", memberIds: ["a"] }),
+        ],
+        ["g1"],
+      ),
+    );
+    expect(grouped).toEqual(alone);
+  });
+
+  it("brings the highlighted group's halo forward and dims the others", () => {
+    const container = renderWithGroups(
+      [
+        makeGroup({ id: "g1", color: "sage", memberIds: ["a"] }),
+        makeGroup({ id: "g2", color: "violet", memberIds: ["a"] }),
+      ],
+      ["g2"],
+    );
+    const halos = [...container.querySelectorAll("path.halo")];
+    expect(halos.map((halo) => Number(halo.getAttribute("opacity")))).toEqual([
+      GROUP_HALO_HOVER.dimOpacity,
+      GROUP_HALO_HOVER.emphasisOpacity,
+    ]);
+    expect(halos.map((halo) => Number(halo.getAttribute("stroke-width")))).toEqual([
+      GROUP_HALO.ringWidth,
+      GROUP_HALO.ringWidth + GROUP_HALO_HOVER.emphasisExtraWidth,
+    ]);
+  });
+
+  it("names its groups to assistive technology", () => {
+    const container = renderWithGroups([
+      makeGroup({ id: "g1", name: "Guards", memberIds: ["a"] }),
+    ]);
+    const label = container.querySelector("g.node")?.getAttribute("aria-label");
+    expect(label).toBe("The Fixer, manager, in group Guards");
   });
 });
 

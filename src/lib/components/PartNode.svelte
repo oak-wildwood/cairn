@@ -2,6 +2,9 @@
   import {
     blendedLabel,
     constellationDots,
+    groupRings,
+    haloArcPath,
+    haloEmphasis,
     nodeStrokeDashArray,
     partCaption,
     polarToPoint,
@@ -13,12 +16,13 @@
     ACTIVE_TOGGLE,
     BLENDED_CONSTELLATION,
     BLENDED_TIDE,
+    GROUP_COLORS,
     HANDLE,
     isLowDefinition,
     NODE,
     ROLES,
   } from "../theme";
-  import type { Part, Point } from "../types";
+  import type { Part, PartGroup, Point } from "../types";
   import ActiveBadge from "./ActiveBadge.svelte";
 
   interface Props {
@@ -41,11 +45,23 @@
     editable?: boolean;
     /** How the blended rating is drawn, if the part has one. */
     blendedStyle?: BlendedStyle;
+    /** The groups this part belongs to, in the map's group order. */
+    memberOf?: readonly PartGroup[];
+    /** A group that must get a ring even past the cap (the legend's filter). */
+    pinnedGroupId?: string | null;
+    /** Groups being highlighted across the map, or null for none. */
+    highlightedGroupIds?: readonly string[] | null;
+    /** Keyboard focus entering or leaving this node. */
+    onfocuschange?: (id: string, focused: boolean) => void;
   }
 
   const {
     part,
     position,
+    memberOf = [],
+    pinnedGroupId = null,
+    highlightedGroupIds = null,
+    onfocuschange,
     selected,
     onselect,
     onmove,
@@ -244,10 +260,17 @@
   });
   const meta = $derived(partCaption(part).toUpperCase());
   const blended = $derived(blendedLabel(part.blended));
+  const rings = $derived(
+    groupRings(part.id, memberOf, pinnedGroupId).map((ring) => ({
+      ...ring,
+      ...haloEmphasis(ring.groupId, highlightedGroupIds),
+    })),
+  );
   const ariaLabel = $derived(
     [
       `${part.name}, ${partCaption(part)}`.replaceAll(" · ", ", "),
       ...(blended === null ? [] : [`blended ${blended}`]),
+      ...memberOf.map((group) => `in group ${group.name}`),
     ].join(", "),
   );
 
@@ -272,13 +295,33 @@
   onkeydown={handleKey}
   onpointerenter={() => (hovered = true)}
   onpointerleave={() => (hovered = false)}
-  onfocus={() => (focused = true)}
-  onblur={() => (focused = false)}
+  onfocus={() => {
+    focused = true;
+    onfocuschange?.(part.id, true);
+  }}
+  onblur={() => {
+    focused = false;
+    onfocuschange?.(part.id, false);
+  }}
   onpointerdown={handlePointerDown}
   onpointermove={handlePointerMove}
   onpointerup={handlePointerUp}
   onpointercancel={handlePointerUp}
 >
+  <!-- Group halos: one open arc per group, drawn first so everything else
+       on the node sits over them. -->
+  {#each rings as ring (ring.groupId)}
+    <path
+      class="halo"
+      d={haloArcPath(ring.radius)}
+      fill="none"
+      stroke={GROUP_COLORS[ring.color].color}
+      stroke-width={ring.width}
+      stroke-linecap="round"
+      opacity={ring.opacity}
+    />
+  {/each}
+
   {#if dropTarget}
     <!-- Ring marking this node as somewhere the in-flight connector can land. -->
     <circle
@@ -447,6 +490,15 @@
 
   .handle {
     cursor: crosshair;
+  }
+
+  /* Decorative: the halo is outside the node's own circle, and grabbing it
+     would start a drag from somewhere that doesn't look like the node. */
+  .halo {
+    pointer-events: none;
+    transition:
+      opacity 160ms ease,
+      stroke-width 160ms ease;
   }
 
   .active-toggle {

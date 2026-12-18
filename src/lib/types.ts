@@ -117,6 +117,27 @@ export interface Connection {
   label: string;
 }
 
+/**
+ * A team of parts that work together — several managers guarding the same
+ * exile, say. Membership is a list of part ids held on the group rather than
+ * a field on each part, so a part can sit in any number of groups and a group
+ * can be deleted without touching a single part.
+ *
+ * Self is never a member: it is not a part, and a group is a claim about how
+ * parts relate to one another.
+ */
+export interface PartGroup {
+  id: string;
+  name: string;
+  /** A key of `theme.ts`'s `GROUP_COLORS`, not a free hex value. */
+  color: GroupColor;
+  /** `Part.id`s. Deleting a part removes it from every group. */
+  memberIds: string[];
+}
+
+/** The palette a group's halo is drawn from. See `GROUP_COLORS` in `theme.ts`. */
+export type GroupColor = "teal" | "sage" | "violet" | "sky" | "mint";
+
 /** The persisted localStorage blob. */
 export interface PersistedState {
   schemaVersion: 2;
@@ -133,6 +154,12 @@ export interface PersistedState {
    * maps behind a migration for no benefit.
    */
   ownerName?: string;
+  /**
+   * The map's groups. Optional for the same reason as `ownerName`: an older
+   * build ignores it, and its absence means "no groups", which is exactly
+   * what every blob written before groups existed means.
+   */
+  groups?: PartGroup[];
 }
 
 export const SCHEMA_VERSION = 2 satisfies PersistedState["schemaVersion"];

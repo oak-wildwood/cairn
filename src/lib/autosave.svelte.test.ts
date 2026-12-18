@@ -42,6 +42,7 @@ describe("autosaveMap", () => {
       parts: [makePart({ id: "a" })],
       connections: [],
       ownerName: "Demo User",
+      groups: [],
     });
     // A reactive proxy can't be structured-cloned; a snapshot can.
     expect(() => structuredClone(first)).not.toThrow();
@@ -50,6 +51,18 @@ describe("autosaveMap", () => {
     flushSync();
     expect(save).toHaveBeenCalledTimes(2);
     expect(save.mock.lastCall?.[0].connections).toHaveLength(1);
+  });
+
+  it("saves groups, and again when a group changes", () => {
+    store.parts = [makePart({ id: "a" })];
+    const save = vi.fn<(state: PersistedState) => void>();
+    startAutosave(save);
+
+    const id = store.addGroup("Guards", "sage", ["a"]);
+    flushSync();
+    expect(save.mock.lastCall?.[0].groups).toEqual([
+      { id, name: "Guards", color: "sage", memberIds: ["a"] },
+    ]);
   });
 
   it("re-saves on an edit deep inside a part, not only on reassignment", () => {
