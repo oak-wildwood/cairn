@@ -30,9 +30,12 @@ never edit the PNGs.
 
 ### Why each choice is the way it is
 
-- **The four flat fills are `theme.ts` values** — Self's gold and the three role
-  accents — so the mark and the diagram cannot drift apart in colour. The two overlap
-  tints and the tile gradient exist only in the mark.
+- **The three part fills are `theme.ts`'s role accents,** so the parts in the mark
+  and on the diagram cannot drift apart in colour. The sun's gold, `#F0D9A8`, is
+  not a `theme.ts` value: it sits between Self's stroke and its glow highlight,
+  because the diagram draws Self as a gold ring and the mark needs a filled disc.
+  The overlap tints and the tile gradient also exist only in the mark. There is a
+  tint for each role, but only the rose and orange parts cross the sun today.
 - **An overlap is warmer and slightly deeper than the gold.** A lighter tint was tried
   first and read as an opaque disc sitting on the sun rather than a part blending into
   it; at near-equal lightness the overlap also vanishes for red-green colour-blind

@@ -17,9 +17,12 @@ import math
 import numpy as np
 from PIL import Image
 
-# Colours. The four flat fills are theme.ts values (Self's glow highlight
-# stop, and the three role accents); the two overlap tints and the tile
-# gradient exist only in the mark.
+# Colours. The three part fills are theme.ts's role accents. GOLD is not a
+# theme.ts value: it sits between Self's stroke (#E8C98C) and its glow
+# highlight (#F6E7C4), chosen so a filled disc reads as a sun rather than a
+# ring. The overlap tints and the tile gradient also exist only in the mark.
+# TINT has an entry per role so any part can cross the sun; in the current
+# geometry the manager part is clear of it, so only two tints show.
 GOLD = (0xF0, 0xD9, 0xA8)
 MANAGER = (0x8F, 0xA3, 0xE3)
 FIREFIGHTER = (0xE3, 0x8F, 0x6B)
