@@ -2,9 +2,9 @@ name: CI
 
 # AGENTS.md says a change isn't done until `npm run check` is at 0 errors and
 # 0 warnings and `npm run build` succeeds, and the unit tests guard invariants
-# that break silently rather than loudly. Until now nothing ran any of that
-# before merge — deploy.yml type-checks and builds, but only after main has
-# already moved. This is the gate on the pull request itself.
+# that break silently rather than loudly. Vercel builds production from `main`
+# and a preview for each pull request, but runs none of those checks, so this
+# workflow is the only gate on the pull request itself.
 
 on:
   pull_request:

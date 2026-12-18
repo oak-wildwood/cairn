@@ -470,6 +470,9 @@ above); no real personal data goes in this repo.
   own origin, so it needs no storage-key bucketing of its own. Saved maps live in
   `localStorage`, which is per origin, so a change of production domain leaves
   existing maps behind on the old one: users carry them across with a backup file.
+  The old github.io site is left up, frozen at its last build, until the custom
+  domains go live on Vercel; the README link moves then, and Pages is switched off
+  when the repo goes private, with a notice there to export a backup first.
 - CI currently only checks PR titles (from `gh repo-init`). Worth adding a workflow
   that runs `npm run check` and `npm run build` on PRs once there's real code to
   break — not needed while the repo is just the scaffold.
