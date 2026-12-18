@@ -26,6 +26,8 @@
   import MobileNoticeModal from "./lib/components/MobileNoticeModal.svelte";
   import { hasSeenMobileNotice, markMobileNoticeSeen } from "./lib/mobileNotice";
   import { phone } from "./lib/phone.svelte";
+  import { loadBlendedStyle, saveBlendedStyle } from "./lib/blendedStyle";
+  import type { BlendedStyle } from "./lib/layout";
   import { hasSeenTour, tourSteps } from "./lib/tour";
   import { TourState } from "./lib/tourState.svelte";
 
@@ -314,6 +316,14 @@
    */
   let showingMobileNotice = $state(false);
 
+  /** The reader's choice of how blended ratings show on the map. */
+  let blendedStyle = $state<BlendedStyle>(loadBlendedStyle());
+
+  function chooseBlendedStyle(style: BlendedStyle): void {
+    blendedStyle = style;
+    saveBlendedStyle(style);
+  }
+
   function handleMobileNoticeClose(): void {
     markMobileNoticeSeen();
     showingMobileNotice = false;
@@ -447,6 +457,8 @@
         onRestore={handleRestore}
         onStartFresh={() => (startingFresh = true)}
         onStartTour={startTour}
+        {blendedStyle}
+        onBlendedStyle={chooseBlendedStyle}
         exporting={exportingPdf}
         hideExport={phone.matches}
       />
@@ -479,6 +491,7 @@
           groupFilter={store.groupFilter}
           highlightGroupId={legendHighlightGroupId}
           editable={!phone.matches}
+          {blendedStyle}
         />
         {#if fileNotice}
           <Toast
@@ -501,6 +514,7 @@
           onfeelings={(id, feelings) => store.setFeelings(id, feelings)}
           ontoggleactive={(id) => store.toggleActive(id)}
           oncliniciannotes={(id) => (notesPartId = id)}
+          onblended={(id, blended) => store.setBlended(id, blended)}
           memberOf={groupsForPart(selected.id, store.groups)}
           onnewgroup={(id) => (editingGroup = { kind: "new", memberIds: [id] })}
           oneditgroup={(id) => (editingGroup = { kind: "existing", id })}

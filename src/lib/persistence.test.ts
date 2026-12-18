@@ -248,6 +248,59 @@ describe("parseMap", () => {
     });
   });
 
+  describe("blended", () => {
+    it("reads a part saved before blended existed as not rated", () => {
+      const { blended: _blended, ...withoutBlended } = makePart({ id: "a" });
+      const result = parseMap(JSON.stringify(emptyState({ parts: [withoutBlended as never] })));
+      expect(result?.parts[0].blended).toBeNull();
+    });
+
+    it.each([1, 10, null])("keeps a blended rating of %s", (blended) => {
+      const state = emptyState({ parts: [makePart({ id: "a", blended })] });
+      expect(parseMap(JSON.stringify(state))?.parts[0].blended).toBe(blended);
+    });
+
+    it.each([0, 11, 2.5, "5", true])("rejects a blended rating of %s", (blended) => {
+      const state = emptyState({ parts: [{ ...makePart(), blended: blended as never }] });
+      expect(parseMap(JSON.stringify(state))).toBeNull();
+    });
+
+    it("leaves a migrated schema-1 part unrated, and checks one that has a rating", () => {
+      const { blended: _blended, ...legacy } = makeLegacyPart({ id: "a" });
+      const load = (part: object) =>
+        parseMap(JSON.stringify({ schemaVersion: 1, parts: [part], connections: [] }));
+      expect(load(legacy)?.parts[0].blended).toBeNull();
+      expect(load({ ...legacy, blended: 4 })?.parts[0].blended).toBe(4);
+      expect(load({ ...legacy, blended: 40 })).toBeNull();
+    });
+  });
+
+  describe("burden", () => {
+    it("reads a part saved before burden existed as having none recorded", () => {
+      const { burden: _burden, ...withoutBurden } = makePart({ id: "a" });
+      const result = parseMap(JSON.stringify(emptyState({ parts: [withoutBurden as never] })));
+      expect(result?.parts[0].burden).toBe("");
+    });
+
+    it("keeps a recorded burden, line breaks and all", () => {
+      const state = emptyState({ parts: [makePart({ id: "a", burden: "Too much\nNot enough" })] });
+      expect(parseMap(JSON.stringify(state))?.parts[0].burden).toBe("Too much\nNot enough");
+    });
+
+    it("rejects a burden that isn't a string", () => {
+      const state = emptyState({ parts: [{ ...makePart(), burden: 3 as never }] });
+      expect(parseMap(JSON.stringify(state))).toBeNull();
+    });
+
+    it("gives a migrated schema-1 part an empty burden", () => {
+      const { burden: _burden, ...legacy } = makeLegacyPart({ id: "a" });
+      const result = parseMap(
+        JSON.stringify({ schemaVersion: 1, parts: [legacy], connections: [] }),
+      );
+      expect(result?.parts[0].burden).toBe("");
+    });
+  });
+
   describe("groups", () => {
     it("accepts a map with no groups field, as every older blob is", () => {
       const result = parseMap(JSON.stringify(validState()));

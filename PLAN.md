@@ -108,6 +108,10 @@ export interface Part {
   trigger: string;
   positiveIntention: string;
   fears: string;
+  burden: string;           // multi-line: what the part carries that isn't its
+                             // own (beliefs, feelings, sensations). Mostly for
+                             // exiles, not role-locked. Added without a schema
+                             // bump: a part saved before it loads with ""
   origins: string;
   notes: string;
   status: string;           // free text, e.g. "emerging", "witnessed", "unwitnessed" —
@@ -135,6 +139,10 @@ export interface Part {
                              // text, "" = not answered). Questions live in
                              // clinicianNotes.ts. No schema bump: absent or
                              // partial notes load as empty answers
+  blended: number | null;   // how blended, 1 (Self present) to 10 (fully
+                             // blended); null = not rated. Separate from `active`
+                             // (showed up at all vs. how strongly). Added without
+                             // a schema bump: a part saved before it loads as null
   x: number | null;         // manual override; null = use computed layout position
   y: number | null;
 }

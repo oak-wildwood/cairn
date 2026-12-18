@@ -401,6 +401,78 @@ export function partCaption(part: Pick<Part, "role" | "status" | "active">): str
   return segments.join(" · ");
 }
 
+/** The ends of the blended scale. See `Part.blended`. */
+export const BLENDED_MIN = 1;
+export const BLENDED_MAX = 10;
+
+/** Every point on the blended scale, lowest first, for the picker. */
+export const BLENDED_STEPS: readonly number[] = Array.from(
+  { length: BLENDED_MAX - BLENDED_MIN + 1 },
+  (_, index) => BLENDED_MIN + index,
+);
+
+/** Whether a value is a point on the blended scale: a whole number in range. */
+export function isBlendedRating(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= BLENDED_MIN &&
+    value <= BLENDED_MAX
+  );
+}
+
+/** How a part's blended rating is drawn on its node; a reader's preference. */
+export type BlendedStyle = "tide" | "constellation";
+
+export const BLENDED_STYLES: readonly BlendedStyle[] = ["tide", "constellation"];
+
+/**
+ * The blended tide: the part's circle filling from the bottom as it blends,
+ * as an SVG path centred on the node. The water line rises in equal steps of
+ * height, from a tenth of the way up at 1 to brim-full at 10, which is drawn
+ * as the whole circle.
+ */
+export function tidePath(blended: number, radius: number): string {
+  const level = radius - 2 * radius * (blended / BLENDED_MAX);
+  if (level <= -radius) {
+    // Full: two half-circle arcs, since one arc can't end where it starts.
+    return `M ${-radius} 0 A ${radius} ${radius} 0 1 0 ${radius} 0 A ${radius} ${radius} 0 1 0 ${-radius} 0 Z`;
+  }
+  const halfWidth = Math.sqrt(radius * radius - level * level);
+  // Once the water line passes the centre, the water is the larger piece.
+  const large = level < 0 ? 1 : 0;
+  return `M ${-halfWidth} ${level} A ${radius} ${radius} 0 ${large} 0 ${halfWidth} ${level} Z`;
+}
+
+/** One dot of the blended constellation, relative to the node's centre. */
+export interface ConstellationDot {
+  x: number;
+  y: number;
+  lit: boolean;
+}
+
+/**
+ * The blended constellation: one dot per point on the scale, in an arc
+ * along the inside bottom of the node, left to right, with as many lit as
+ * the rating. Bearings follow the map's convention (0 = north, clockwise).
+ */
+export function constellationDots(
+  blended: number,
+  ringRadius: number,
+  fromDeg: number,
+  spanDeg: number,
+): ConstellationDot[] {
+  return BLENDED_STEPS.map((step, index) => {
+    const bearing = fromDeg - (spanDeg * index) / (BLENDED_STEPS.length - 1);
+    return { ...polarToPoint(bearing, ringRadius), lit: step <= blended };
+  });
+}
+
+/** "7 of 10", or null for a part that hasn't been rated. */
+export function blendedLabel(blended: number | null): string | null {
+  return blended === null ? null : `${blended} of ${BLENDED_MAX}`;
+}
+
 /** The legend's four filters, bundled — see `MapStore`'s fields of the same names. */
 export interface MapFilters {
   activeFilter: SectorRole | null;

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   BASE_RADIUS,
+  BLENDED_MAX,
+  BLENDED_MIN,
+  BLENDED_STEPS,
+  blendedLabel,
+  constellationDots,
+  tidePath,
+  isBlendedRating,
   computeLayout,
   computeViewBox,
   connectionEdgeKey,
@@ -25,6 +32,8 @@ import {
   wrapLabel,
 } from "./layout";
 import {
+  ACTIVE_TOGGLE,
+  BLENDED_CONSTELLATION,
   CONNECTION,
   CONNECTOR_COLORS,
   GROUP_COLORS,
@@ -269,6 +278,99 @@ describe("partCaption", () => {
     expect(partCaption({ role: "manager", status: "   ", active: false })).toBe(
       "manager",
     );
+  });
+});
+
+describe("blended tide", () => {
+  const r = 45;
+
+  it("draws the water below a line that rises a tenth of the height per step", () => {
+    // 3 of 10: the line sits 3/10 of the way up, so 0.4r below the centre.
+    const level = r - 2 * r * 0.3;
+    const half = Math.sqrt(r * r - level * level);
+    expect(tidePath(3, r)).toBe(`M ${-half} ${level} A ${r} ${r} 0 0 0 ${half} ${level} Z`);
+  });
+
+  it("switches to the larger arc once the water passes the centre", () => {
+    const level = r - 2 * r * 0.8;
+    const half = Math.sqrt(r * r - level * level);
+    expect(tidePath(8, r)).toBe(`M ${-half} ${level} A ${r} ${r} 0 1 0 ${half} ${level} Z`);
+    // Exactly half full is still the smaller (equal) arc.
+    expect(tidePath(5, r)).toBe(`M ${-r} 0 A ${r} ${r} 0 0 0 ${r} 0 Z`);
+  });
+
+  it("fills the whole circle at 10", () => {
+    expect(tidePath(10, r)).toBe(
+      `M ${-r} 0 A ${r} ${r} 0 1 0 ${r} 0 A ${r} ${r} 0 1 0 ${-r} 0 Z`,
+    );
+  });
+
+  it("rises with the rating", () => {
+    const lineY = (blended: number): number => Number(tidePath(blended, r).split(" ")[2]);
+    expect(lineY(1)).toBeGreaterThan(lineY(4));
+    expect(lineY(4)).toBeGreaterThan(lineY(9));
+    expect(lineY(1)).toBeCloseTo(0.8 * r);
+  });
+});
+
+describe("blended constellation", () => {
+  it("keeps every dot clear of the active badge at 135°", () => {
+    const c = BLENDED_CONSTELLATION;
+    const badge = polarToPoint(135, NODE.radius);
+    for (const dot of constellationDots(10, c.ringRadius, c.fromDeg, c.spanDeg)) {
+      const gap = Math.hypot(dot.x - badge.x, dot.y - badge.y);
+      expect(gap).toBeGreaterThan(ACTIVE_TOGGLE.radius + ACTIVE_TOGGLE.strokeWidth + c.litRadius);
+    }
+  });
+
+  it("lights as many dots as the rating, left to right, of ten", () => {
+    const dots = constellationDots(4, 36, 235, 110);
+    expect(dots).toHaveLength(10);
+    expect(dots.map((dot) => dot.lit)).toEqual([
+      true, true, true, true, false, false, false, false, false, false,
+    ]);
+    expect(constellationDots(10, 36, 235, 110).every((dot) => dot.lit)).toBe(true);
+    expect(constellationDots(1, 36, 235, 110).filter((dot) => dot.lit)).toHaveLength(1);
+  });
+
+  it("spreads the dots evenly along an arc, from the first bearing across the span", () => {
+    const dots = constellationDots(5, 36, 235, 110);
+    const first = polarToPoint(235, 36);
+    const last = polarToPoint(125, 36);
+    expect(dots[0].x).toBeCloseTo(first.x);
+    expect(dots[0].y).toBeCloseTo(first.y);
+    expect(dots[9].x).toBeCloseTo(last.x);
+    expect(dots[9].y).toBeCloseTo(last.y);
+    // Left to right along the bottom of the node.
+    expect(dots[0].x).toBeLessThan(0);
+    expect(dots[9].x).toBeGreaterThan(0);
+    for (const dot of dots) expect(Math.hypot(dot.x, dot.y)).toBeCloseTo(36);
+    const middle = polarToPoint(235 - (110 * 4) / 9, 36);
+    expect(dots[4].x).toBeCloseTo(middle.x);
+  });
+});
+
+describe("blended scale", () => {
+  it("runs 1 to 10, one step per whole number", () => {
+    expect(BLENDED_MIN).toBe(1);
+    expect(BLENDED_MAX).toBe(10);
+    expect(BLENDED_STEPS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it("accepts every whole number on the scale, ends included", () => {
+    for (const step of BLENDED_STEPS) expect(isBlendedRating(step)).toBe(true);
+  });
+
+  it.each([0, 11, -1, 2.5, Number.NaN, "5", null, undefined])(
+    "rejects %s",
+    (value) => {
+      expect(isBlendedRating(value)).toBe(false);
+    },
+  );
+
+  it("labels a rating out of the scale's top, and an unrated part as null", () => {
+    expect(blendedLabel(7)).toBe("7 of 10");
+    expect(blendedLabel(null)).toBeNull();
   });
 });
 

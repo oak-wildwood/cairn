@@ -10,6 +10,7 @@
   import type { Snippet } from "svelte";
   import { ACTIVE_TOGGLE, GROUP_COLORS, ROLES } from "../theme";
   import ActiveBadge from "./ActiveBadge.svelte";
+  import BlendedScale from "./BlendedScale.svelte";
   import { SELF_ID } from "../types";
   import type { Connection, EndpointId, Part, PartGroup } from "../types";
 
@@ -29,6 +30,8 @@
     ontoggleactive: (id: string) => void;
     /** Opens the "get to know this part" wizard. */
     oncliniciannotes?: (id: string) => void;
+    /** Rates how blended this part is (null clears), bypassing the edit modal. */
+    onblended?: (id: string, blended: number | null) => void;
     /** The groups this part belongs to, in the map's group order. */
     memberOf?: readonly PartGroup[];
     /** Start a new group with this part already in it. */
@@ -50,6 +53,7 @@
     onfeelings,
     ontoggleactive,
     oncliniciannotes,
+    onblended,
     memberOf = [],
     onnewgroup,
     oneditgroup,
@@ -79,6 +83,7 @@
     { label: "Trigger", value: part.trigger },
     { label: "Positive intention", value: part.positiveIntention },
     { label: "Fears", value: part.fears },
+    { label: "Burden", value: part.burden },
     { label: "Origins", value: part.origins },
     { label: "Notes", value: part.notes },
   ]);
@@ -435,6 +440,16 @@
           </button>
         </div>
       {/if}
+
+      <section class="blended">
+        <h3 class="section-title">How blended</h3>
+        <BlendedScale
+          value={part.blended}
+          {accent}
+          label="How blended is {part.name}"
+          onchange={(value) => onblended?.(part.id, value)}
+        />
+      </section>
 
       <dl class="fields" data-tour="detail-fields">
         {#each fields as field (field.label)}
@@ -805,6 +820,10 @@
     opacity: 0.8;
   }
 
+  .blended {
+    margin-bottom: 1.25rem;
+  }
+
   .fields {
     margin: 0;
   }
@@ -818,10 +837,13 @@
     text-transform: uppercase;
   }
 
+  /* pre-line keeps the line breaks someone typed into a multi-line field
+     (a burden is often written one item per line) while still wrapping. */
   .fields dd {
     margin: 0 0 1.125rem;
     font-size: 14px;
     line-height: 1.5;
+    white-space: pre-line;
   }
 
   .fields dd:last-child {

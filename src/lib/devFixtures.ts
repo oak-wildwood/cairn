@@ -64,11 +64,13 @@ function makePart(
     trigger: "—",
     positiveIntention: "—",
     fears: "—",
+    burden: "—",
     origins: "—",
     notes: "Generated for layout testing.",
     status,
     active,
     clinicianNotes: emptyClinicianNotes(),
+    blended: null,
     x: null,
     y: null,
   };

@@ -1,7 +1,12 @@
 import { trimClinicianNotes } from "./clinicianNotes";
 import { fixtureFromQuery } from "./devFixtures";
 import { EXAMPLE_CONNECTIONS, EXAMPLE_PARTS } from "./exampleData";
-import { connectionEdgeKey, groupsForPart, survivesFilters } from "./layout";
+import {
+  connectionEdgeKey,
+  groupsForPart,
+  isBlendedRating,
+  survivesFilters,
+} from "./layout";
 import { loadState } from "./persistence";
 import type {
   ClinicianNotes,
@@ -445,6 +450,20 @@ class MapStore {
     this.showingExample = false;
     this.parts = this.parts.map((part) =>
       part.id === id ? { ...part, clinicianNotes: trimClinicianNotes(notes) } : part,
+    );
+  }
+
+  /**
+   * Quick-rate how blended a part is from the detail panel, bypassing the
+   * edit modal. null clears the rating. A value off the scale is ignored
+   * rather than stored, so nothing the persistence check would reject can
+   * reach localStorage through here.
+   */
+  setBlended(id: string, blended: number | null): void {
+    if (blended !== null && !isBlendedRating(blended)) return;
+    this.showingExample = false;
+    this.parts = this.parts.map((part) =>
+      part.id === id ? { ...part, blended } : part,
     );
   }
 
