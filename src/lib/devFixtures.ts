@@ -67,6 +67,7 @@ function makePart(
     notes: "Generated for layout testing.",
     status,
     active,
+    color: null,
     x: null,
     y: null,
   };

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nodeAccent } from "../partColor";
   import { tick, untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade, type TransitionConfig } from "svelte/transition";
@@ -29,6 +30,8 @@
     /** The app's logo and wordmark, for the "Back to map" bar that an
      * expanded phone sheet leaves showing above it. */
     brand: Snippet;
+    /** Match the map: role colour even where the part has its own. */
+    roleColors?: boolean;
   }
 
   let {
@@ -41,9 +44,11 @@
     onfeelings,
     ontoggleactive,
     brand,
+    roleColors = false,
   }: Props = $props();
 
-  const accent = $derived(ROLES[part.role].accent);
+  /** The same colour the part is drawn in on the map. */
+  const accent = $derived(nodeAccent(part, roleColors).accent);
   const nodeFill = $derived(ROLES[part.role].nodeFill);
 
   /** The pill under the name already says whether the part is active, so the

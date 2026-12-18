@@ -1,4 +1,5 @@
 import { connectionEdgeKey } from "./layout";
+import { isPartColor } from "./partColor";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
 import type { Connection, Part, PartRole, PersistedState } from "./types";
 
@@ -58,18 +59,30 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
     isString(part.notes) &&
     isString(part.status) &&
     (part.x === null || typeof part.x === "number") &&
-    (part.y === null || typeof part.y === "number")
+    (part.y === null || typeof part.y === "number") &&
+    // Absent on every part saved before personal colours existed; filled in
+    // as null by `withPartColors`. Present, it must be a real colour.
+    (part.color === undefined || part.color === null || isPartColor(part.color))
   );
 }
 
-function isPart(value: unknown): value is Part {
+/**
+ * A part as it may sit in storage: `color` arrived after schema 2 and is
+ * optional there, for the same reason `ownerName` is (see `types.ts`).
+ */
+type StoredPart = Omit<Part, "color"> & { color?: string | null };
+
+/** A stored map, whose parts may predate `color`. */
+type StoredState = Omit<PersistedState, "parts"> & { parts: StoredPart[] };
+
+function isPart(value: unknown): value is StoredPart {
   if (typeof value !== "object" || value === null) return false;
   const part = value as Record<string, unknown>;
   return isPartShapeWithoutActive(part) && typeof part.active === "boolean";
 }
 
 /** Schema 1's `Part`, from before `status` split into `status` + `active`. */
-type LegacyPart = Omit<Part, "active">;
+type LegacyPart = Omit<StoredPart, "active">;
 
 function isLegacyPart(value: unknown): value is LegacyPart {
   if (typeof value !== "object" || value === null) return false;
@@ -87,7 +100,7 @@ function isConnection(value: unknown): value is Connection {
   );
 }
 
-function isPersistedState(value: unknown): value is PersistedState {
+function isPersistedState(value: unknown): value is StoredState {
   if (typeof value !== "object" || value === null) return false;
   const state = value as Record<string, unknown>;
   return (
@@ -138,7 +151,7 @@ function isLegacyPersistedState(value: unknown): value is LegacyPersistedState {
  * old exact-match check (`App.svelte`'s `activeCount`), so it carries over
  * untouched and `active` comes back `false`.
  */
-function migratePart(part: LegacyPart): Part {
+function migratePart(part: LegacyPart): StoredPart {
   const trimmed = part.status.trim();
   const wasActive = trimmed.toLowerCase() === "active";
   return {
@@ -148,7 +161,7 @@ function migratePart(part: LegacyPart): Part {
   };
 }
 
-function migrateState(state: LegacyPersistedState): PersistedState {
+function migrateState(state: LegacyPersistedState): StoredState {
   return {
     ...state,
     schemaVersion: SCHEMA_VERSION,
@@ -206,6 +219,21 @@ function withNormalizedFeelings(state: PersistedState): PersistedState {
 }
 
 /**
+ * Give every part a `color`: null where it was saved before the field
+ * existed, and lowercase otherwise, so "#F08A7E" and "#f08a7e" are one
+ * colour to the swatch picker.
+ */
+function withPartColors(state: StoredState): PersistedState {
+  return {
+    ...state,
+    parts: state.parts.map((part) => ({
+      ...part,
+      color: part.color ? part.color.toLowerCase() : null,
+    })),
+  };
+}
+
+/**
  * Parse a map out of JSON text, or null when it isn't one.
  *
  * A file the user picked off disk is exactly as untrusted as a hand-edited
@@ -230,11 +258,11 @@ export function parseMap(text: string): PersistedState | null {
  */
 function readPersistedState(parsed: unknown): PersistedState | null {
   if (isPersistedState(parsed)) {
-    return withNormalizedFeelings(withResolvableConnections(parsed));
+    return withNormalizedFeelings(withResolvableConnections(withPartColors(parsed)));
   }
   if (isLegacyPersistedState(parsed)) {
     return withNormalizedFeelings(
-      withResolvableConnections(migrateState(parsed)),
+      withResolvableConnections(withPartColors(migrateState(parsed))),
     );
   }
   return null;

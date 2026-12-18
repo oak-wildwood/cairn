@@ -456,6 +456,7 @@
           activeOnlyFilter={store.activeOnlyFilter}
           tagFilter={store.tagFilter}
           editable={!phone.matches}
+          roleColors={store.showRoleColors}
         />
         {#if fileNotice}
           <Toast
@@ -472,6 +473,7 @@
           part={selected}
           connections={store.connectionsFor(selected.id)}
           parts={store.parts}
+          roleColors={store.showRoleColors}
           onclose={() => store.clearSelection()}
           onedit={(id) => store.startEditing(id)}
           ondelete={(id) => store.deletePart(id)}
@@ -494,6 +496,8 @@
         onToggleActiveOnly={() => store.toggleActiveOnlyFilter()}
         tagFilter={store.tagFilter}
         onTagFilterChange={(tags) => store.setTagFilter(tags)}
+        showRoleColors={store.showRoleColors}
+        onToggleRoleColors={() => store.setShowRoleColors(!store.showRoleColors)}
       />
       <!-- Balances `.footer-note`'s width so `Legend` stays centered, the
            same job the old empty spacer did — but the classic bottom-right

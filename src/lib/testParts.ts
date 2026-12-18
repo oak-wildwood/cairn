@@ -20,6 +20,7 @@ export function makePart(overrides: Partial<Part> = {}): Part {
     notes: "",
     status: "",
     active: false,
+    color: null,
     x: null,
     y: null,
     ...overrides,

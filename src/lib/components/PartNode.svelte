@@ -3,6 +3,7 @@
   import { ACTIVE_TOGGLE, HANDLE, isLowDefinition, NODE, ROLES } from "../theme";
   import type { Part, Point } from "../types";
   import ActiveBadge from "./ActiveBadge.svelte";
+  import { nodeAccent } from "../partColor";
 
   interface Props {
     part: Part;
@@ -22,6 +23,8 @@
     /** False on a phone: the node can't be dragged and has no connection
      * handles. Tapping it and its active badge still work. */
     editable?: boolean;
+    /** Draw in the role's colour even if the part has one of its own. */
+    roleColors?: boolean;
   }
 
   const {
@@ -35,6 +38,7 @@
     dropTarget,
     drawing,
     editable = true,
+    roleColors = false,
   }: Props = $props();
 
   let hovered = $state(false);
@@ -200,7 +204,8 @@
     onselect(part.id);
   }
 
-  const tokens = $derived(ROLES[part.role]);
+  /** The role's tokens, with its accent swapped for the part's own colour if it has one. */
+  const tokens = $derived({ ...ROLES[part.role], ...nodeAccent(part, roleColors) });
 
   /**
    * "emerging" / "unwitnessed" parts are drawn low-definition: a

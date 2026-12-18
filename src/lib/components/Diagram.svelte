@@ -67,6 +67,8 @@
      * gesture it would be mistaken for.
      */
     editable?: boolean;
+    /** Draw every part in its role's colour, ignoring colours of their own. */
+    roleColors?: boolean;
     /**
      * The live `<svg>`, bound out so the toolbar can render it to a PNG.
      * Exposed rather than exporting from in here: this component owns the
@@ -94,6 +96,7 @@
     activeOnlyFilter,
     tagFilter,
     editable = true,
+    roleColors = false,
     element = $bindable(null),
   }: Props = $props();
 
@@ -843,6 +846,7 @@
           dropTarget={dropTargetId === part.id}
           drawing={drawing !== null}
           {editable}
+          {roleColors}
           onconnectstart={startConnection}
           {onselect}
           {onmove}

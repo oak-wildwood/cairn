@@ -82,6 +82,13 @@ export interface Part {
    * one free-text field couldn't express "active and witnessed" at once.
    */
   active: boolean;
+  /**
+   * A colour the person chose for this part themselves, as "#rrggbb", or
+   * null to keep its role's colour. Drawn in place of the role accent on
+   * this one node, so the map can be personal; the legend's "Role colours"
+   * switch puts the role coding back for the whole map at once.
+   */
+  color: string | null;
   /** Manual drag override; null means "use the computed layout position". */
   x: number | null;
   y: number | null;

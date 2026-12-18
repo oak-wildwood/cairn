@@ -1,6 +1,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import FeelingsMultiSelect from "./FeelingsMultiSelect.svelte";
+  import PartColorPicker from "./PartColorPicker.svelte";
+  import { ROLES } from "../theme";
   import { feelingCounts } from "../feelings";
   import type { Part, PartDraft, PartRole } from "../types";
 
@@ -48,6 +50,7 @@
   let role = $state<PartRole | "">(initial?.role ?? "unknown");
   let status = $state(initial?.status ?? "");
   let active = $state(initial?.active ?? true);
+  let color = $state<string | null>(initial?.color ?? null);
 
   /**
    * Suggestions for how well this part is known, not a fixed list: `status`
@@ -185,6 +188,7 @@
       fears: fears.trim(),
       origins: origins.trim(),
       notes: notes.trim(),
+      color,
       // An existing part keeps whatever position it was dragged to; a new one
       // is null/null so `computeLayout` places it in its sector.
       x: part?.x ?? null,
@@ -223,6 +227,15 @@
             {/each}
           </select>
         </p>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Colour</span>
+        <PartColorPicker
+          value={color}
+          onchange={(next) => (color = next)}
+          roleAccent={ROLES[role === "" ? "unknown" : role].accent}
+        />
       </div>
 
       <p class="field checkbox-field">

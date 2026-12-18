@@ -74,6 +74,20 @@ class MapStore {
    */
   activeFilter = $state<SectorRole | null>(null);
 
+  /**
+   * Whether the map is drawn in role colours even where a part has a colour
+   * of its own. Off by default, so a chosen colour shows; the legend's "Role
+   * colours" switch turns it on to read the map by role again.
+   *
+   * View state, like the filters: absent from `PersistedState`, so a reload
+   * shows people's chosen colours again rather than a view they left on.
+   */
+  showRoleColors = $state(false);
+
+  setShowRoleColors(show: boolean): void {
+    this.showRoleColors = show;
+  }
+
   setFilter(filter: SectorRole | null): void {
     this.activeFilter = filter;
   }
@@ -201,6 +215,7 @@ class MapStore {
     this.activeFilter = null;
     this.activeOnlyFilter = false;
     this.tagFilter = [];
+    this.showRoleColors = false;
   }
 
   /**
@@ -225,6 +240,7 @@ class MapStore {
     this.activeFilter = null;
     this.activeOnlyFilter = false;
     this.tagFilter = [];
+    this.showRoleColors = false;
   }
 
   startAdding(): void {
@@ -242,6 +258,8 @@ class MapStore {
   /** Add a part and select it, so the map shows what was just created. */
   addPart(draft: PartDraft): void {
     this.showingExample = false;
+    // Someone who has just picked a colour should see it, not role colours.
+    if (draft.color !== null) this.showRoleColors = false;
     const part: Part = { id: crypto.randomUUID(), ...draft };
     this.parts = [...this.parts, part];
     this.selectedPartId = part.id;
@@ -250,6 +268,11 @@ class MapStore {
 
   updatePart(id: string, draft: PartDraft): void {
     this.showingExample = false;
+    const before = this.parts.find((part) => part.id === id);
+    // Someone who has just picked a colour should see it, not role colours.
+    if (draft.color !== null && draft.color !== before?.color) {
+      this.showRoleColors = false;
+    }
     this.parts = this.parts.map((part) =>
       part.id === id ? { ...draft, id } : part,
     );
