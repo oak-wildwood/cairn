@@ -232,7 +232,7 @@
       // rather than a wipe.
       fileNotice = {
         tone: "bad",
-        text: `${file.name} isn't a Cairn map file. Nothing was changed.`,
+        text: `${file.name} isn't an Unblended map file. Nothing was changed.`,
       };
       return;
     }
@@ -414,11 +414,11 @@
       class="mark"
       src="{logoBase}logo-96.png"
       srcset="{logoBase}logo-96.png 1x, {logoBase}logo-192.png 2x"
-      alt="Cairn"
+      alt="Unblended"
       width="36"
       height="36"
     />
-    <p class="wordmark">Cairn</p>
+    <p class="wordmark">Unblended</p>
   </div>
 {/snippet}
 
@@ -526,7 +526,7 @@
     <hr class="rule" />
 
     <footer class="footer">
-      <p class="footer-note">Mark the way through.</p>
+      <p class="footer-note">Step back. See who’s here.</p>
       <Legend
         parts={store.parts}
         activeFilter={store.activeFilter}
@@ -669,8 +669,8 @@
     /* The page itself, the darkest background stop — also the phone
        sheet's "Back to map" bar. */
     --surface-page: #0b0c12;
-    --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-    --font-ui: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-display: "Bricolage Grotesque", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-ui: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
     /* Mirrors `theme.ts`'s `TYPE_SCALE.bodyText` — kept in sync by hand, the
        same as every other token above. This is the size for prose someone
        reads (a dialog's explanation, a screen's intro copy), not compact
@@ -761,9 +761,9 @@
     margin: 0;
     color: var(--text-bright);
     font-family: var(--font-display);
-    font-size: 26px;
-    font-style: italic;
-    font-weight: 500;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   .title {
@@ -771,8 +771,7 @@
     min-width: 0;
     margin: 0;
     font-family: var(--font-display);
-    font-size: 30px;
-    font-style: italic;
+    font-size: 26px;
     font-weight: 500;
     line-height: 1;
     /* An owner's name is their own words, with no length limit; a single
@@ -842,8 +841,7 @@
   .footer-note {
     color: var(--text-footer);
     font-family: var(--font-display);
-    font-size: 20px;
-    font-style: italic;
+    font-size: 17px;
   }
 
   .footer-data {
@@ -906,11 +904,11 @@
     }
 
     .wordmark {
-      font-size: 22px;
+      font-size: 19px;
     }
 
     .title {
-      font-size: 26px;
+      font-size: 22px;
     }
 
     .counts {
@@ -948,7 +946,7 @@
   }
 
   .brand.compact .wordmark {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   /* A landscape phone has no height to share: no floor short of the whole

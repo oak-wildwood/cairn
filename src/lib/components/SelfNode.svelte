@@ -103,7 +103,7 @@
     fill={SELF.labelColor}
     font-size={SELF.labelSize}
     font-family={FONTS.display}
-    font-style="italic"
+    font-weight="500"
     text-anchor="middle">Self</text
   >
 

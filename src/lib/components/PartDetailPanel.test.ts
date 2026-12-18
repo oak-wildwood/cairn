@@ -23,7 +23,7 @@ function renderPanel(part: Part, ontoggleactive = vi.fn()) {
       ondelete: noop,
       onfeelings: noop,
       ontoggleactive,
-      brand: createRawSnippet(() => ({ render: () => "<span>Cairn</span>" })),
+      brand: createRawSnippet(() => ({ render: () => "<span>Unblended</span>" })),
     },
   });
   return {

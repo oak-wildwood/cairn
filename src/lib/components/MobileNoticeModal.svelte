@@ -33,7 +33,7 @@
     </ul>
 
     <p class="body">
-      For the full experience, open Cairn on a computer. You can move your map
+      For the full experience, open Unblended on a computer. You can move your map
       there with <strong>Back up to a file</strong> in the menu.
     </p>
 
@@ -69,8 +69,7 @@
     margin: 0 0 0.625rem;
     color: var(--text-bright);
     font-family: var(--font-display);
-    font-size: 24px;
-    font-style: italic;
+    font-size: 21px;
     font-weight: 500;
   }
 

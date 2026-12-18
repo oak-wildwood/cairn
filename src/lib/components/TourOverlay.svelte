@@ -476,8 +476,7 @@
   .tour-title {
     margin: 0 0 0.5rem;
     font-family: var(--font-display);
-    font-size: 22px;
-    font-style: italic;
+    font-size: 19px;
     font-weight: 500;
   }
 

@@ -30,9 +30,9 @@ import {
  * network request of any kind.
  */
 
-/** `cairn-map-2026-08-31.png`, matching the backup file's naming. */
+/** `unblended-map-2026-08-31.png`, matching the backup file's naming. */
 export function exportFileName(now: Date): string {
-  return `cairn-map-${fileStamp(now)}.png`;
+  return `unblended-map-${fileStamp(now)}.png`;
 }
 
 /**

@@ -1,4 +1,6 @@
-# Cairn
+# Unblended
+
+_Codename Cairn, which is why the repository and package still carry that name._
 
 A radial map for [Internal Family Systems](https://ifs-institute.com/) (IFS) parts
 work — a fixed **Self** node at the center, with **parts** (managers, firefighters,
@@ -12,7 +14,7 @@ they relate.
 IFS is a therapy model that treats the mind as made up of distinct "parts" —
 protective managers, reactive firefighters, and the wounded exiles they're protecting
 — orbiting a calm, compassionate core ("Self"). Mapping parts visually, rather than
-just journaling about them, is a common practice between sessions; Cairn is a small,
+just journaling about them, is a common practice between sessions; Unblended is a small,
 free tool for doing that mapping yourself.
 
 **[Try it →](https://oak-wildwood.github.io/cairn/)** — the live site runs entirely in
@@ -82,7 +84,7 @@ criteria for v1.
 The general idea of drawing IFS parts around a central Self node, with click-through
 detail and labeled relationship lines, is a common practice in the IFS community and
 isn't unique to any one tool. Some interaction and layout ideas here were inspired by
-existing IFS parts-mapping apps. Cairn is an independent, unaffiliated implementation
+existing IFS parts-mapping apps. Unblended is an independent, unaffiliated implementation
 built as a personal Svelte learning exercise, not a commercial product, and isn't
 endorsed by or connected to any other app in this space.
 

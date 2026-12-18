@@ -13,14 +13,15 @@ import { captureHeight, EXPORT_SCALE, pdfPageSize } from "./exportGeometry";
  * with it and none of `export.ts`'s inline-the-computed-style machinery is
  * needed here.
  *
- * The panel's title is set in Cormorant Garamond, `index.html`'s Google Fonts
- * import — italic, and narrower than the `Georgia`/serif fallback in
+ * The panel's title is set in Bricolage Grotesque, `index.html`'s Google
+ * Fonts import, whose metrics differ from the system sans fallbacks in
  * `--font-display`. `html-to-image` captures a name into a `<foreignObject>`
  * as real HTML, so if the real font isn't embedded in that snapshot it falls
- * back to the wider serif and wraps a name the live panel fits on one line.
+ * back to a face of a different width and can wrap a name the live panel
+ * fits on one line.
  * `getFontEmbedCSS` only embeds a font it finds actually in use in the given
  * node's current subtree, so it has to run *after* the first part is
- * selected and the panel (carrying the only Cormorant Garamond text inside
+ * selected and the panel (carrying the only display-face text inside
  * `workspace`) has mounted — asking beforehand, while no panel exists yet,
  * silently drops the font from every page's embed, not just the first.
  * Computed once there and reused for the rest (no new network request — the
@@ -33,9 +34,9 @@ import { captureHeight, EXPORT_SCALE, pdfPageSize } from "./exportGeometry";
  * fills its row so the name keeps slack even when this embed does fail.
  */
 
-/** `cairn-map-parts-2026-08-31.pdf`. Shares its stem with the PNG/JSON exports. */
+/** `unblended-map-parts-2026-08-31.pdf`. Shares its stem with the PNG/JSON exports. */
 export function pdfExportFileName(now: Date): string {
-  return `cairn-map-parts-${fileStamp(now)}.pdf`;
+  return `unblended-map-parts-${fileStamp(now)}.pdf`;
 }
 
 /**
@@ -218,7 +219,7 @@ export async function exportPartsPdf(
     await waitForPanelReveal(workspace);
 
     // First iteration only: the panel has just mounted for the first time,
-    // so this is the earliest point at which its Cormorant Garamond title is
+    // so this is the earliest point at which its display-face title is
     // in the DOM for `getFontEmbedCSS` to find, and at which every
     // `data-export-hide` element (including the panel's own controls) exists
     // to be hidden. Neither needs revisiting on later iterations — see

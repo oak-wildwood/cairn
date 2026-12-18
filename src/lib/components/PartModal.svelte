@@ -446,8 +446,7 @@
   .title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 28px;
-    font-style: italic;
+    font-size: 24px;
     font-weight: 500;
   }
 

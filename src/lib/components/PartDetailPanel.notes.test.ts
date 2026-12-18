@@ -29,7 +29,7 @@ function renderPanel(
       onfeelings: noop,
       ontoggleactive: noop,
       ...(oncliniciannotes ? { oncliniciannotes } : {}),
-      brand: createRawSnippet(() => ({ render: () => "<span>Cairn</span>" })),
+      brand: createRawSnippet(() => ({ render: () => "<span>Unblended</span>" })),
     },
   });
   return { ...utils, oncliniciannotes };

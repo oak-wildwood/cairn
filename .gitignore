@@ -21,9 +21,5 @@ reports/
 CLAUDE.local.md
 
 # Design comps — reference only, deliberately not tracked.
-# Their exact values live in src/lib/theme.ts. The icon files are the exception:
-# tools/make-logo.py needs them as input. See tools/README.md.
+# Their exact values live in src/lib/theme.ts.
 design/*
-!design/cairn-icon-source.jpeg
-!design/cairn-icon-master.png
-!design/cairn-icon-transparent.png

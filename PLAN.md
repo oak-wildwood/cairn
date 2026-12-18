@@ -12,7 +12,7 @@ where to start.
 A single-page, client-only prototype: a radial diagram of parts around a fixed Self
 node, an add/edit form per part, localStorage persistence, PNG export. Styled per the
 **Nocturnal** direction — dark cosmic background, glowing role-colored nodes, soft
-nebula washes marking the three sectors, Cormorant Garamond + Manrope type.
+nebula washes marking the three sectors, Bricolage Grotesque + DM Sans type (Cormorant Garamond + Manrope until the Unblended rebrand).
 
 That direction started as a comp, which was never checked in and is no longer part
 of this project. **`src/lib/theme.ts` now holds the design** — its exact hex colors,
@@ -375,7 +375,7 @@ server." Commit at milestone boundaries, not mid-milestone.
     a native `<dialog>` via `showModal`, matching `StartFreshModal`/`PartModal`.
     Two gotchas worth remembering if this breaks again: `getFontEmbedCSS` only
     embeds a font it finds in use in the given subtree, so it has to run *after*
-    the first part's panel (the only Cormorant Garamond text in `workspace`) has
+    the first part's panel (the only display-face text in `workspace`) has
     mounted, or every page's title silently falls back to a wider serif and
     wraps; and `html-to-image`'s `filter` option never reaches anything inside
     the diagram's `<svg>` (it clones that subtree with one native

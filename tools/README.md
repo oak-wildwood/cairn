@@ -5,22 +5,18 @@ assets in `public/` can be re-cut later without re-deriving how they were made.
 
 ## The icon
 
-The mark is a stack of three stones. The original came out of Gemini as a **JPEG with
-an opaque slate tile baked in** — it refused to emit transparency — so the tile was
-keyed out of the raster afterwards rather than regenerated.
+The Unblended mark is a gold sun (Self) with three parts at different depths of
+blending: a rose part mostly inside the sun, an orange part crossing its edge, and a
+blue part that has stepped free. It is pure geometry — four circles and two overlap
+tints — so `make-logo.py` *is* the master. There is no source image.
 
 ### Files
 
 | File | What it is |
 | --- | --- |
-| `design/cairn-icon-source.jpeg` | The original generated image, untouched |
-| `design/cairn-icon-master.png` | 1024×1024 opaque master, the script's input |
-| `design/cairn-icon-transparent.png` | 663×663 RGBA master, output — cut new sizes from this |
-| `public/logo-96.png`, `logo-192.png` | Transparent, used in-app (`src/App.svelte`) |
-| `public/favicon-*.png`, `apple-touch-icon.png`, `icon-512.png` | Opaque tile, used by the browser and OS |
-
-`design/` is otherwise gitignored (it holds throwaway comps); these three icon files
-are explicitly un-ignored because the script needs them as input.
+| `public/logo-96.png`, `logo-192.png` | Transparent mark, used in-app (`src/App.svelte`) |
+| `public/favicon-16x16.png`, `favicon-32x32.png`, `icon-512.png` | Mark on the night-sky tile, corners rounded to transparency |
+| `public/apple-touch-icon.png` | The same tile, opaque and square |
 
 ### Regenerating
 
@@ -28,51 +24,31 @@ are explicitly un-ignored because the script needs them as input.
 python3 tools/make-logo.py     # from the repo root; needs pillow + numpy
 ```
 
-It rewrites the transparent master and both `logo-*.png`. As of this writing it
-reproduces the checked-in files byte for byte.
+It rewrites every file above, and running it twice gives the same bytes. To change
+the mark, change the geometry or colours at the top of the script and re-run it;
+never edit the PNGs.
 
-### Why the keying works at all
+### Why each choice is the way it is
 
-The source is unusually cooperative, and it's worth knowing that the method is not
-generally transferable:
-
-- the tile is a **flat, uniform `#29313C`**, ±3 of JPEG noise
-- the stone colours sit far from it in RGB space
-- **there is no cast shadow on the background** — under the bottom stone it returns to
-  clean slate within ~20px
-
-So nothing had to be invented or painted back in. A source with a gradient ground or a
-drop shadow would need a different approach entirely.
-
-### Why each step is the way it is
-
-- **Alpha from colour distance to the slate, ramped 14→48 RGB units** — not a hard
-  threshold, so the stone edges keep their antialiasing instead of going jaggy.
-- **Corners removed geometrically, not by keying white.** The top stone's highlight is
-  `#E8E6D8`, only 52 units from white; a white key would have eaten it.
-- **Corner radius 185, not the measured 157.** The artwork's corner arc is softer than
-  an ideal rounded rect — at x=157 the pixel is still `#C7CED7`, a white→slate blend, so
-  a mask at the measured radius leaves a white sliver at 0.85 alpha. Over-masking the
-  corner costs nothing: everything just inside it is background anyway.
-- **The mask is downscaled with `BOX`, not `LANCZOS`.** LANCZOS rings on a hard mask
-  edge, and the overshoot pulls the corner's white blend back through as faint alpha at
-  exactly the arc's tangent points. `BOX` is an area average and has no overshoot.
-- **Premultiplied resize.** The slate still sitting in the RGB of transparent pixels
-  would otherwise bleed a dark fringe into every stone edge on downscale.
-- **Cropped to the artwork's real bounds** (573×616 of the 1024 frame). This is why the
-  mark reads noticeably larger at the same 44px than it did before — most of the frame
-  was tile padding.
-- **Bbox taken from an eroded mask,** so a stray sliver of JPEG noise along the tile
-  border can't defeat the crop the way a raw threshold would.
-
-### Why the favicons are still opaque tiles
-
-Deliberate, and the script does not touch them:
-
-- `apple-touch-icon.png` **must** be opaque — iOS composites transparency to solid black.
-- A tile also survives being dropped on an arbitrary light or dark browser tab.
-
-Transparent is right for in-app, opaque is right for the OS. If the 16/32px tab icons
-should be transparent too, cut them from `design/cairn-icon-transparent.png` — but leave
-the Apple icon alone. The opaque set was cut in a separate one-off pass and isn't
-reproduced by this script.
+- **The four flat fills are `theme.ts` values** — Self's gold and the three role
+  accents — so the mark and the diagram cannot drift apart in colour. The two overlap
+  tints and the tile gradient exist only in the mark.
+- **An overlap is warmer and slightly deeper than the gold.** A lighter tint was tried
+  first and read as an opaque disc sitting on the sun rather than a part blending into
+  it; at near-equal lightness the overlap also vanishes for red-green colour-blind
+  viewers.
+- **No part sits wholly inside the sun.** A circle inside a circle reads as an olive.
+  The most blended part still breaks the sun's edge.
+- **The blue part keeps a clear gap** (5 units on the 120 grid). A smaller gap lands
+  under half a pixel at tab-icon sizes and flickers between touching and not.
+- **The orange part sits on the right rim, below the blue part's height.** Level with
+  it, the two read as ears and the rose part as a tongue.
+- **32 px and below use a second cut** in which the two small parts grow and the gap
+  widens. At 16 px the full-size orange part is about one pixel across.
+- **The frame is nudged 2.5 units** so the sun, which carries the visual weight, sits
+  near the centre rather than the bounding box doing so.
+- **Coverage is supersampled 4x and area-averaged, premultiplied.** Circle edges stay
+  smooth with no ringing and no dark fringe.
+- **`apple-touch-icon.png` is opaque and square.** iOS composites transparency to solid
+  black and applies its own corner mask. The other tiles round their own corners,
+  because browsers show them as-is.

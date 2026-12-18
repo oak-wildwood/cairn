@@ -646,8 +646,8 @@
    * wider in that clone than it was live and it wraps to a second line inside
    * a box still one line tall, and, because the frozen height cannot grow,
    * that line lands on top of the feelings pills instead of pushing them
-   * down. A hair wider is not hypothetical: the title is set in Cormorant
-   * Garamond, and any capture that falls back to the wider Georgia (see
+   * down. A hair wider is not hypothetical: the title is set in Bricolage
+   * Grotesque, and any capture that falls back to a wider system face (see
    * `pdfExport.ts` on why the font embed has to run after the panel mounts)
    * renders it well past a zero-slack box. Filling the row gives the name the
    * panel's whole width instead, which no fallback for a name that fits on
@@ -710,8 +710,7 @@
   .name {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 28px;
-    font-style: italic;
+    font-size: 24px;
     font-weight: 500;
     line-height: 1.1;
     /*

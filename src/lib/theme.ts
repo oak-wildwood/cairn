@@ -254,7 +254,7 @@ export const NODE = {
   minLabelSize: 11,
   /** Usable label width across the circle, allowing for the curve at the edges. */
   labelWidth: 82,
-  /** Rough advance width of a Manrope glyph, as a fraction of font size. */
+  /** Rough advance width of a UI-face (DM Sans) glyph, as a fraction of font size. */
   glyphWidthRatio: 0.5,
   /** The "ROLE · STATUS" caption beneath the circle. */
   metaSize: 10.5,
@@ -413,9 +413,15 @@ export type ConnectorColorKey = keyof typeof CONNECTOR_COLORS;
 /* Text and chrome                                                             */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Changed on purpose with the Unblended rebrand: the original design set
+ * display text in Cormorant Garamond italic and the UI in Manrope. Bricolage
+ * Grotesque has no italic, so nothing set in `display` asks for one — a
+ * browser would fake it by slanting the upright.
+ */
 export const FONTS = {
-  display: "'Cormorant Garamond', Georgia, 'Times New Roman', serif",
-  ui: "'Manrope', ui-sans-serif, system-ui, -apple-system, sans-serif",
+  display: "'Bricolage Grotesque', 'DM Sans', ui-sans-serif, system-ui, sans-serif",
+  ui: "'DM Sans', ui-sans-serif, system-ui, -apple-system, sans-serif",
 } as const;
 
 export const TEXT = {
@@ -426,7 +432,7 @@ export const TEXT = {
   muted: "#8A8FA8",
   /** The letterspaced eyebrow above the title. */
   eyebrow: "#9AA0C0",
-  /** The italic serif footer line. */
+  /** The display-face footer line. */
   footer: "#C9BFA0",
 } as const;
 

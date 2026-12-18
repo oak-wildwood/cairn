@@ -14,9 +14,9 @@ describe("fileStamp", () => {
 });
 
 describe("backupFileName", () => {
-  it("wraps the stamp in the cairn-map filename", () => {
+  it("wraps the stamp in the unblended-map filename", () => {
     expect(backupFileName(new Date(2026, 7, 31))).toBe(
-      "cairn-map-2026-08-31.json",
+      "unblended-map-2026-08-31.json",
     );
   });
 });
@@ -72,7 +72,7 @@ describe("downloadMap", () => {
     // would be the previous day anywhere west of Greenwich.
     downloadMap(state, new Date(2026, 7, 31));
 
-    expect(downloadedAs).toBe("cairn-map-2026-08-31.json");
+    expect(downloadedAs).toBe("unblended-map-2026-08-31.json");
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:mock");
     expect(blob).toBeDefined();
     expect(blob!.type).toBe("application/json");

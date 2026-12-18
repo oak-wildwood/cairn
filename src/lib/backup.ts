@@ -22,9 +22,9 @@ export function fileStamp(now: Date): string {
   );
 }
 
-/** `cairn-map-2026-08-31.json`. Shares its stem with the PNG export. */
+/** `unblended-map-2026-08-31.json`. Shares its stem with the PNG export. */
 export function backupFileName(now: Date): string {
-  return `cairn-map-${fileStamp(now)}.json`;
+  return `unblended-map-${fileStamp(now)}.json`;
 }
 
 /**

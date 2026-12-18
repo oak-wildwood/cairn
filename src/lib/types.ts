@@ -1,5 +1,5 @@
 /**
- * Core domain types for Cairn.
+ * Core domain types for Unblended.
  *
  * `role` and `style` are string-literal unions rather than enums: no runtime
  * footprint, and cleaner under `isolatedModules`. Invalid values are caught at

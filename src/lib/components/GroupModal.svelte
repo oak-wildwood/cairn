@@ -198,8 +198,7 @@
     margin: 0 0 0.625rem;
     color: var(--text-bright);
     font-family: var(--font-display);
-    font-size: 24px;
-    font-style: italic;
+    font-size: 21px;
     font-weight: 500;
   }
 

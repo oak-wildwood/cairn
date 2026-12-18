@@ -8,6 +8,11 @@ covers what `PLAN.md` and the code do not say.
 
 ## What this project is, and why it constrains you
 
+The product is called **Unblended**; "Cairn" is the codename, and it survives on
+purpose in the repo and package name, the GitHub Pages path and every `cairn.*`
+localStorage key. Renaming a storage key orphans what people have already saved, so
+user-facing copy says Unblended while those identifiers stay as they are.
+
 From the source this reads like a small graph-visualisation app. It isn't. It is a
 fixed-geometry diagram at 10–40 hand-placed nodes: the layout is angular sectors
 rather than anything force-directed, and the colours, gradient stops, filter
@@ -47,10 +52,10 @@ protector/exile bond drawn one-way is a half-drawn bond however it was first dra
 - **No real parts data in the repo, ever** — not in fixtures, not in a screenshot, not
   in a commit message. This repo is public. Demo data stays the six generic names
   already in `exampleData.ts`.
-- **Never hand-edit `public/logo-96.png`, `public/logo-192.png`, or
-  `design/cairn-icon-transparent.png`.** `tools/make-logo.py` regenerates all three
-  from the master, so an edit here is silently overwritten the next time anyone re-cuts
-  the sizes. Change the script, or the master, instead.
+- **Never hand-edit a PNG in `public/`** — the two `logo-*` files, the favicons,
+  `icon-512.png` or `apple-touch-icon.png`. `tools/make-logo.py` draws all of them from
+  the mark's geometry, so an edit here is silently overwritten the next time anyone
+  re-cuts the sizes. Change the script instead.
 - **Do not bump TypeScript to 7.** `svelte-check` peers `^5.0.0 || ^6.0.0`, and a
   broken type-checker costs more than being one major behind. Check
   `npm view svelte-check peerDependencies` before touching the pin.
@@ -134,13 +139,12 @@ protector/exile bond drawn one-way is a half-drawn bond however it was first dra
 - `npm run check` (**0 errors and 0 warnings**), `npm test` and `npm run build` must all
   pass before a milestone counts as done — not "looks right in the dev server". CI
   (`ci.yml`) enforces the same three steps.
-- `design/` is gitignored apart from the three `cairn-icon-*` files, so anything
-  dropped in there is local scratch: it will not be committed and will not exist for
-  anyone else. Nothing in it is a spec, and no doc or comment should cite it as one.
-  If something there ever needs to be authoritative, un-ignore it in the same commit
-  that starts relying on it.
+- `design/` is gitignored, so anything dropped in there is local scratch: it will not
+  be committed and will not exist for anyone else. Nothing in it is a spec, and no doc
+  or comment should cite it as one. If something there ever needs to be authoritative,
+  un-ignore it in the same commit that starts relying on it.
 - Regenerate the logos with `python3 tools/make-logo.py` from the repo root; see
-  `tools/README.md` for why each step of the keying is what it is.
+  `tools/README.md` for why each choice in it is what it is.
 
 ### PR titles become commit messages
 
