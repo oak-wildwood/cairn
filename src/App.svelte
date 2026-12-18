@@ -770,9 +770,13 @@
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
-    font-family: var(--font-display);
-    font-size: 26px;
-    font-weight: 500;
+    /* The UI face at a light weight, not the display face: next to the
+       wordmark, a title in the same heavy grotesque reads as part of the
+       logo rather than as the name of this map. */
+    font-family: var(--font-ui);
+    font-size: 24px;
+    font-weight: 300;
+    letter-spacing: -0.01em;
     line-height: 1;
     /* An owner's name is their own words, with no length limit; a single
        long word must break rather than run off a narrow screen. */
@@ -908,7 +912,7 @@
     }
 
     .title {
-      font-size: 22px;
+      font-size: 20px;
     }
 
     .counts {
