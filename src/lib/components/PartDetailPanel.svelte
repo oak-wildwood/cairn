@@ -28,7 +28,7 @@
     /** Flips whether this part is active this week, bypassing the edit modal. */
     ontoggleactive: (id: string) => void;
     /** Opens the "get to know this part" wizard. */
-    onclinicalnotes?: (id: string) => void;
+    oncliniciannotes?: (id: string) => void;
     /** The app's logo and wordmark, for the "Back to map" bar that an
      * expanded phone sheet leaves showing above it. */
     brand: Snippet;
@@ -43,7 +43,7 @@
     ondelete,
     onfeelings,
     ontoggleactive,
-    onclinicalnotes,
+    oncliniciannotes,
     brand,
   }: Props = $props();
 
@@ -448,13 +448,15 @@
         {:else}
           <p class="empty">Not started yet.</p>
         {/if}
-        <!-- data-export-hide: a live control, same as the close button. -->
+        <!-- data-export-hide: a live control, same as the close button. Only
+             offered where something can open the wizard. -->
+        {#if oncliniciannotes}
         <button
           type="button"
           class="edit-feelings cta wizard-start"
           style:color={accent}
           data-export-hide
-          onclick={() => onclinicalnotes?.(part.id)}
+          onclick={() => oncliniciannotes(part.id)}
         >
           {clinicianProgress === 0
             ? "Get to know this part"
@@ -462,6 +464,7 @@
               ? `Continue (${clinicianProgress} of ${CLINICIAN_QUESTIONS.length} answered)`
               : "Review answers"}
         </button>
+        {/if}
       </section>
 
       <section class="relations" data-tour="detail-connections">

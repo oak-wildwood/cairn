@@ -484,7 +484,7 @@
           ondelete={(id) => store.deletePart(id)}
           onfeelings={(id, feelings) => store.setFeelings(id, feelings)}
           ontoggleactive={(id) => store.toggleActive(id)}
-          onclinicalnotes={(id) => (notesPartId = id)}
+          oncliniciannotes={(id) => (notesPartId = id)}
           brand={compactBrand}
         />
       {/if}
