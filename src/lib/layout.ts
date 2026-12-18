@@ -450,8 +450,10 @@ export function eclipseOffset(covered: number, radius: number): number {
   };
   let near = 0;
   let far = 2 * radius;
+  // Stryker disable next-line EqualityOperator: a 41st halving moves the answer by under 1e-11.
   for (let step = 0; step < 40; step += 1) {
     const middle = (near + far) / 2;
+    // Stryker disable next-line EqualityOperator: an exact float tie never comes up, and either side is right.
     if (overlap(middle) > covered) near = middle;
     else far = middle;
   }
