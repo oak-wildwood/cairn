@@ -8,43 +8,94 @@ afterEach(() => cleanup());
 function renderScale(value: number | null) {
   const onchange = vi.fn();
   const utils = render(BlendedScale, { props: { value, onchange } });
-  return { ...utils, onchange };
+  const slider = utils.getByRole("slider", { name: "How blended" }) as HTMLInputElement;
+  return { ...utils, onchange, slider };
 }
 
 describe("BlendedScale", () => {
-  it("offers one button per point, 1 to 10", () => {
-    const { getAllByRole } = renderScale(null);
-    const steps = getAllByRole("button", { pressed: false });
-    expect(steps.map((step) => step.textContent?.trim())).toEqual(
+  it("is a slider with ten stops, 1 to 10, with a tick for each", () => {
+    const { slider, container } = renderScale(null);
+    expect([slider.min, slider.max, slider.step]).toEqual(["1", "10", "1"]);
+    expect([...container.querySelectorAll(".tick")].map((tick) => tick.textContent)).toEqual(
       ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
     );
   });
 
-  it("marks the rating pressed, and fills every point up to it", () => {
-    const { getByRole, container } = renderScale(4);
-    expect(getByRole("button", { name: "4 of 10" }).getAttribute("aria-pressed")).toBe("true");
-    expect(getByRole("button", { name: "5 of 10" }).getAttribute("aria-pressed")).toBe("false");
-    expect(container.querySelectorAll(".step.filled")).toHaveLength(4);
+  it("shows the rating as a number, and to a screen reader", () => {
+    const { slider, container } = renderScale(6);
+    expect(slider.value).toBe("6");
+    expect(slider.getAttribute("aria-valuetext")).toBe("6 of 10");
+    expect(container.querySelector(".readout")?.textContent?.replace(/\s+/g, " ").trim()).toBe(
+      "6 / 10",
+    );
+    expect(slider.classList.contains("unrated")).toBe(false);
+    expect(container.querySelectorAll(".tick.reached")).toHaveLength(6);
   });
 
-  it("rates on a click", async () => {
-    const { getByRole, onchange } = renderScale(null);
-    await fireEvent.click(getByRole("button", { name: "7 of 10" }));
-    expect(onchange).toHaveBeenCalledWith(7);
-  });
-
-  it("clears when the current rating is clicked again, or Clear is", async () => {
-    const { getByRole, onchange } = renderScale(7);
-    await fireEvent.click(getByRole("button", { name: "7 of 10" }));
-    expect(onchange).toHaveBeenLastCalledWith(null);
-    await fireEvent.click(getByRole("button", { name: "Clear rating" }));
-    expect(onchange).toHaveBeenCalledTimes(2);
-    expect(onchange).toHaveBeenLastCalledWith(null);
-  });
-
-  it("offers no Clear while unrated, and fills nothing", () => {
-    const { queryByRole, container } = renderScale(null);
+  it("never shows an unrated part as a 1", () => {
+    const { slider, container, queryByRole } = renderScale(null);
+    expect(slider.getAttribute("aria-valuetext")).toBe("Not rated");
+    expect(container.querySelector(".readout")?.textContent?.trim()).toBe("Not rated");
+    expect(slider.classList.contains("unrated")).toBe(true);
+    expect(container.querySelectorAll(".tick.reached")).toHaveLength(0);
     expect(queryByRole("button", { name: "Clear rating" })).toBeNull();
-    expect(container.querySelectorAll(".step.filled")).toHaveLength(0);
+  });
+
+  it("previews while dragging and rates on release", async () => {
+    const { slider, container, onchange } = renderScale(3);
+    await fireEvent.input(slider, { target: { value: "8" } });
+    expect(onchange).not.toHaveBeenCalled();
+    expect(container.querySelector(".readout strong")?.textContent).toBe("8");
+    await fireEvent.change(slider, { target: { value: "8" } });
+    expect(onchange).toHaveBeenCalledExactlyOnceWith(8);
+  });
+
+  it("rates on a click at the stop an unrated slider rests on", async () => {
+    // The browser fires no change for that click, since the value is the same.
+    const { slider, onchange } = renderScale(null);
+    await fireEvent.pointerUp(slider);
+    expect(onchange).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it("leaves a rated slider's release to the change event", async () => {
+    const { slider, onchange } = renderScale(5);
+    await fireEvent.pointerUp(slider);
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it("rates from the first key press when unrated, rather than stepping past 1", async () => {
+    const right = renderScale(null);
+    await fireEvent.keyDown(right.slider, { key: "ArrowRight" });
+    expect(right.onchange).toHaveBeenCalledExactlyOnceWith(1);
+    cleanup();
+
+    const end = renderScale(null);
+    await fireEvent.keyDown(end.slider, { key: "End" });
+    expect(end.onchange).toHaveBeenCalledExactlyOnceWith(10);
+  });
+
+  it("leaves arrow keys to the browser once rated", async () => {
+    const { slider, onchange } = renderScale(4);
+    const event = new KeyboardEvent("keydown", { key: "ArrowRight", cancelable: true });
+    slider.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it("clears with the Clear button, or Delete", async () => {
+    const { getByRole, onchange } = renderScale(7);
+    await fireEvent.click(getByRole("button", { name: "Clear rating" }));
+    expect(onchange).toHaveBeenLastCalledWith(null);
+    cleanup();
+
+    const again = renderScale(7);
+    await fireEvent.keyDown(again.slider, { key: "Delete" });
+    expect(again.onchange).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it("reports nothing when a release lands on the rating it already had", async () => {
+    const { slider, onchange } = renderScale(5);
+    await fireEvent.change(slider, { target: { value: "5" } });
+    expect(onchange).not.toHaveBeenCalled();
   });
 });

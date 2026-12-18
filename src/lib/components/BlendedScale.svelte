@@ -1,107 +1,252 @@
 <script lang="ts">
   /**
-   * The 1–10 "how blended" picker: one button per point on the scale, plus
-   * a way back to "not rated". Shared by the edit modal and the detail
+   * The 1–10 "how blended" slider, shared by the edit modal and the detail
    * panel's quick edit so the two always read as the same control.
    *
-   * A row of buttons rather than a range slider: a slider has no "not rated"
-   * position, and a part someone hasn't rated must not read as a 1.
+   * A native range input, restyled, so keyboard, touch and screen readers
+   * work as they do everywhere else. A range always holds *some* value, and
+   * a part nobody has rated must not read as a 1, so "not rated" is drawn
+   * separately: no thumb, an empty track, and "Not rated" in the readout and
+   * in `aria-valuetext`. From there, the first click, tap or key press sets
+   * a rating, and Clear (or Delete) goes back.
+   *
+   * While dragging, the readout follows the thumb; the rating is only handed
+   * on when the thumb is let go, so one drag is one change rather than ten.
    */
   import { BLENDED_MAX, BLENDED_MIN, BLENDED_STEPS } from "../layout";
 
   interface Props {
     value: number | null;
     onchange: (value: number | null) => void;
-    /** Tints the chosen point, so it matches the part it belongs to. */
+    /** Tints the track, so it matches the part it belongs to. */
     accent?: string;
-    /** Names the group for assistive technology. */
+    /** Names the slider for assistive technology. */
     label?: string;
   }
 
   const { value, onchange, accent = "var(--text-bright)", label = "How blended" }: Props =
     $props();
+
+  /** What the thumb shows: the rating, or where a drag has moved it to. */
+  let draft = $derived(value);
+
+  const rated = $derived(draft !== null);
+  /** Where an unrated slider rests. It is hidden, so any stop would do. */
+  const position = $derived(draft ?? BLENDED_MIN);
+  const fill = $derived(
+    draft === null ? 0 : ((draft - BLENDED_MIN) / (BLENDED_MAX - BLENDED_MIN)) * 100,
+  );
+  const valueText = $derived(draft === null ? "Not rated" : `${draft} of ${BLENDED_MAX}`);
+
+  function commit(next: number | null): void {
+    draft = next;
+    if (next !== value) onchange(next);
+  }
+
+  function handleKeydown(event: KeyboardEvent): void {
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      commit(null);
+      return;
+    }
+    // From "not rated", the first key press rates rather than stepping: an
+    // arrow from the hidden resting stop would otherwise land on 2.
+    if (value === null) {
+      const start: Record<string, number> = {
+        ArrowRight: BLENDED_MIN,
+        ArrowUp: BLENDED_MIN,
+        ArrowLeft: BLENDED_MIN,
+        ArrowDown: BLENDED_MIN,
+        Home: BLENDED_MIN,
+        PageDown: BLENDED_MIN,
+        End: BLENDED_MAX,
+        PageUp: BLENDED_MAX,
+      };
+      if (event.key in start) {
+        event.preventDefault();
+        commit(start[event.key]);
+      }
+    }
+  }
+
+  /**
+   * A click on the stop the input already rests on changes nothing, so the
+   * browser fires neither `input` nor `change`. While unrated, that stop is
+   * hidden, and clicking it must still rate the part.
+   */
+  function handlePointerUp(event: PointerEvent): void {
+    if (value === null) commit(Number((event.currentTarget as HTMLInputElement).value));
+  }
 </script>
 
-<div class="scale" style:--accent={accent}>
-  <div class="steps" role="group" aria-label={label}>
+<div class="scale" style:--accent={accent} style:--fill="{fill}%">
+  <div class="head">
+    <span class="readout" class:unrated={!rated} aria-hidden="true">
+      {#if draft === null}
+        Not rated
+      {:else}
+        <strong>{draft}</strong> / {BLENDED_MAX}
+      {/if}
+    </span>
+    {#if value !== null}
+      <button type="button" class="clear" onclick={() => commit(null)}>Clear rating</button>
+    {/if}
+  </div>
+  <input
+    type="range"
+    class="slider"
+    class:unrated={!rated}
+    min={BLENDED_MIN}
+    max={BLENDED_MAX}
+    step="1"
+    value={position}
+    aria-label={label}
+    aria-valuetext={valueText}
+    oninput={(event) => (draft = Number(event.currentTarget.value))}
+    onchange={(event) => commit(Number(event.currentTarget.value))}
+    onpointerup={handlePointerUp}
+    onkeydown={handleKeydown}
+  />
+  <div class="ticks" aria-hidden="true">
     {#each BLENDED_STEPS as step (step)}
-      <button
-        type="button"
-        class="step"
-        class:filled={value !== null && step <= value}
-        class:chosen={step === value}
-        aria-pressed={step === value}
-        aria-label="{step} of {BLENDED_MAX}"
-        onclick={() => onchange(step === value ? null : step)}
-      >
-        {step}
-      </button>
+      <span class="tick" class:reached={draft !== null && step <= draft}>{step}</span>
     {/each}
   </div>
   <div class="ends" aria-hidden="true">
-    <span>{BLENDED_MIN} · Self present</span>
-    <span>{BLENDED_MAX} · fully blended</span>
+    <span>Self present</span>
+    <span>fully blended</span>
   </div>
-  {#if value !== null}
-    <button type="button" class="clear" onclick={() => onchange(null)}>
-      Clear rating
-    </button>
-  {/if}
 </div>
 
 <style>
   .scale {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: 0.25rem;
+    /* The thumb's diameter, shared by the track's inset and the ticks, so
+       tick N sits exactly under the thumb at stop N. */
+    --thumb: 18px;
   }
 
-  .steps {
-    display: grid;
-    grid-template-columns: repeat(10, 1fr);
-    gap: 3px;
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    min-height: 1.4rem;
   }
 
-  .step {
-    height: 26px;
-    min-width: 0;
-    padding: 0;
-    border: 1px solid var(--pill-border);
-    border-radius: 6px;
-    background: none;
+  .readout {
     color: var(--text-muted);
-    font-family: inherit;
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-      background-color 120ms ease,
-      color 120ms ease,
-      border-color 120ms ease;
+    font-size: 12.5px;
   }
 
-  .step:hover {
-    border-color: var(--text-muted);
-    color: var(--text-primary);
-  }
-
-  /* Every point up to the rating fills, so the row reads as a level rather
-     than a single picked number. */
-  .step.filled {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  .readout strong {
     color: var(--text-bright);
+    font-size: 17px;
+    font-weight: 700;
   }
 
-  .step.chosen {
+  .readout.unrated {
+    font-style: italic;
+  }
+
+  .slider {
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  /* Track: filled in the part's colour up to the thumb. The fill runs from
+     the first thumb centre to the last, not edge to edge, so it ends under
+     the thumb rather than beside it. */
+  .slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(
+      to right,
+      var(--accent) 0,
+      var(--accent) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--fill) / 100%),
+      var(--pill-border) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--fill) / 100%)
+    );
+  }
+
+  .slider::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--pill-border);
+  }
+
+  .slider::-moz-range-progress {
+    height: 6px;
+    border-radius: 3px;
     background: var(--accent);
-    color: #12141f;
   }
 
-  .step:focus-visible,
-  .clear:focus-visible {
+  .slider::-webkit-slider-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((6px - var(--thumb)) / 2);
+    border: 2px solid #12141f;
+    border-radius: 50%;
+    background: var(--accent);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .slider::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 2px solid #12141f;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Unrated: no thumb and no fill, so nothing on the track looks like a 1. */
+  .slider.unrated::-webkit-slider-runnable-track {
+    background: var(--pill-border);
+  }
+
+  .slider.unrated::-webkit-slider-thumb {
+    opacity: 0;
+  }
+
+  .slider.unrated::-moz-range-thumb {
+    opacity: 0;
+  }
+
+  .slider.unrated::-moz-range-progress {
+    background: none;
+  }
+
+  .slider:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .ticks {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 calc(var(--thumb) / 2);
+  }
+
+  .tick {
+    width: 0;
+    display: flex;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.6;
+  }
+
+  .tick.reached {
+    color: var(--text-bright);
+    opacity: 1;
   }
 
   .ends {
@@ -112,7 +257,6 @@
   }
 
   .clear {
-    align-self: flex-start;
     padding: 0;
     border: none;
     background: none;
@@ -125,5 +269,10 @@
 
   .clear:hover {
     color: var(--text-bright);
+  }
+
+  .clear:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 </style>
