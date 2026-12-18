@@ -5,8 +5,8 @@ import {
   BLENDED_MIN,
   BLENDED_STEPS,
   blendedLabel,
-  eclipseCrescent,
-  eclipseOffset,
+  constellationDots,
+  tidePath,
   isBlendedRating,
   computeLayout,
   computeViewBox,
@@ -24,7 +24,14 @@ import {
   survivesFilters,
   wrapLabel,
 } from "./layout";
-import { CONNECTION, CONNECTOR_COLORS, NODE, VIEWBOX } from "./theme";
+import {
+  ACTIVE_TOGGLE,
+  BLENDED_CONSTELLATION,
+  CONNECTION,
+  CONNECTOR_COLORS,
+  NODE,
+  VIEWBOX,
+} from "./theme";
 import type { ConnectorColorKey } from "./theme";
 import { SELF_ID } from "./types";
 import type { Point } from "./types";
@@ -262,48 +269,72 @@ describe("partCaption", () => {
   });
 });
 
-describe("blended eclipse", () => {
-  const r = 8.5;
-  /** Share of one disc covered by an equal disc `d` away, worked out directly. */
-  function coveredShare(d: number): number {
-    const lens = 2 * r * r * Math.acos(d / (2 * r)) - (d / 2) * Math.sqrt(4 * r * r - d * d);
-    return lens / (Math.PI * r * r);
-  }
+describe("blended tide", () => {
+  const r = 45;
 
-  it("covers the share of the disc's area the rating asks for", () => {
-    for (const covered of [0.1, 0.25, 0.5, 0.75, 0.9]) {
-      expect(coveredShare(eclipseOffset(covered, r))).toBeCloseTo(covered, 6);
-    }
+  it("draws the water below a line that rises a tenth of the height per step", () => {
+    // 3 of 10: the line sits 3/10 of the way up, so 0.4r below the centre.
+    const level = r - 2 * r * 0.3;
+    const half = Math.sqrt(r * r - level * level);
+    expect(tidePath(3, r)).toBe(`M ${-half} ${level} A ${r} ${r} 0 0 0 ${half} ${level} Z`);
   });
 
-  it("moves the passing disc closer the more is covered", () => {
-    const offsets = [0.1, 0.5, 0.9].map((covered) => eclipseOffset(covered, r));
-    expect(offsets[0]).toBeGreaterThan(offsets[1]);
-    expect(offsets[1]).toBeGreaterThan(offsets[2]);
-    expect(offsets[0]).toBeLessThan(2 * r);
-    expect(offsets[2]).toBeGreaterThan(0);
+  it("switches to the larger arc once the water passes the centre", () => {
+    const level = r - 2 * r * 0.8;
+    const half = Math.sqrt(r * r - level * level);
+    expect(tidePath(8, r)).toBe(`M ${-half} ${level} A ${r} ${r} 0 1 0 ${half} ${level} Z`);
+    // Exactly half full is still the smaller (equal) arc.
+    expect(tidePath(5, r)).toBe(`M ${-r} 0 A ${r} ${r} 0 0 0 ${r} 0 Z`);
   });
 
-  it("draws the lit crescent between the two crossings of the discs", () => {
-    const d = eclipseOffset(0.5, r);
-    const h = Math.sqrt(r * r - (d * d) / 4);
-    const path = eclipseCrescent(5, r);
-    expect(path).toBe(
-      `M ${d / 2} ${-h} A ${r} ${r} 0 1 0 ${d / 2} ${h} A ${r} ${r} 0 0 1 ${d / 2} ${-h} Z`,
+  it("fills the whole circle at 10", () => {
+    expect(tidePath(10, r)).toBe(
+      `M ${-r} 0 A ${r} ${r} 0 1 0 ${r} 0 A ${r} ${r} 0 1 0 ${-r} 0 Z`,
     );
   });
 
-  it("lights less of the disc as the rating rises", () => {
-    // The crossings sit at x = offset / 2: further left means a thinner crescent.
-    const crossingX = (blended: number): number =>
-      Number(eclipseCrescent(blended, r)?.split(" ")[1]);
-    expect(crossingX(1)).toBeGreaterThan(crossingX(5));
-    expect(crossingX(5)).toBeGreaterThan(crossingX(9));
+  it("rises with the rating", () => {
+    const lineY = (blended: number): number => Number(tidePath(blended, r).split(" ")[2]);
+    expect(lineY(1)).toBeGreaterThan(lineY(4));
+    expect(lineY(4)).toBeGreaterThan(lineY(9));
+    expect(lineY(1)).toBeCloseTo(0.8 * r);
+  });
+});
+
+describe("blended constellation", () => {
+  it("keeps every dot clear of the active badge at 135°", () => {
+    const c = BLENDED_CONSTELLATION;
+    const badge = polarToPoint(135, NODE.radius);
+    for (const dot of constellationDots(10, c.ringRadius, c.fromDeg, c.spanDeg)) {
+      const gap = Math.hypot(dot.x - badge.x, dot.y - badge.y);
+      expect(gap).toBeGreaterThan(ACTIVE_TOGGLE.radius + ACTIVE_TOGGLE.strokeWidth + c.litRadius);
+    }
   });
 
-  it("lights nothing at 10", () => {
-    expect(eclipseCrescent(10, r)).toBeNull();
-    expect(eclipseCrescent(9, r)).not.toBeNull();
+  it("lights as many dots as the rating, left to right, of ten", () => {
+    const dots = constellationDots(4, 36, 235, 110);
+    expect(dots).toHaveLength(10);
+    expect(dots.map((dot) => dot.lit)).toEqual([
+      true, true, true, true, false, false, false, false, false, false,
+    ]);
+    expect(constellationDots(10, 36, 235, 110).every((dot) => dot.lit)).toBe(true);
+    expect(constellationDots(1, 36, 235, 110).filter((dot) => dot.lit)).toHaveLength(1);
+  });
+
+  it("spreads the dots evenly along an arc, from the first bearing across the span", () => {
+    const dots = constellationDots(5, 36, 235, 110);
+    const first = polarToPoint(235, 36);
+    const last = polarToPoint(125, 36);
+    expect(dots[0].x).toBeCloseTo(first.x);
+    expect(dots[0].y).toBeCloseTo(first.y);
+    expect(dots[9].x).toBeCloseTo(last.x);
+    expect(dots[9].y).toBeCloseTo(last.y);
+    // Left to right along the bottom of the node.
+    expect(dots[0].x).toBeLessThan(0);
+    expect(dots[9].x).toBeGreaterThan(0);
+    for (const dot of dots) expect(Math.hypot(dot.x, dot.y)).toBeCloseTo(36);
+    const middle = polarToPoint(235 - (110 * 4) / 9, 36);
+    expect(dots[4].x).toBeCloseTo(middle.x);
   });
 });
 

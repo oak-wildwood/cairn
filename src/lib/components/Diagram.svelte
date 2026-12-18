@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BlendedStyle } from "../layout";
   import {
     computeLayout,
     computeViewBox,
@@ -67,6 +68,8 @@
      * gesture it would be mistaken for.
      */
     editable?: boolean;
+    /** How blended ratings are drawn on the parts. */
+    blendedStyle?: BlendedStyle;
     /**
      * The live `<svg>`, bound out so the toolbar can render it to a PNG.
      * Exposed rather than exporting from in here: this component owns the
@@ -94,6 +97,7 @@
     activeOnlyFilter,
     tagFilter,
     editable = true,
+    blendedStyle = "tide",
     element = $bindable(null),
   }: Props = $props();
 
@@ -843,6 +847,7 @@
           dropTarget={dropTargetId === part.id}
           drawing={drawing !== null}
           {editable}
+          {blendedStyle}
           onconnectstart={startConnection}
           {onselect}
           {onmove}

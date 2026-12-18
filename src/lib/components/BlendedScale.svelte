@@ -10,8 +10,10 @@
    * in `aria-valuetext`. From there, the first click, tap or key press sets
    * a rating, and Clear (or Delete) goes back.
    *
-   * While dragging, the readout follows the thumb; the rating is only handed
-   * on when the thumb is let go, so one drag is one change rather than ten.
+   * The rating is handed on at every stop the thumb passes, not only when
+   * it's let go, so the readout and the part on the map change together while
+   * dragging. Each stop is one small change; the map's autosave already waits
+   * for things to settle before it writes.
    */
   import { BLENDED_MAX, BLENDED_MIN, BLENDED_STEPS } from "../layout";
 
@@ -102,7 +104,7 @@
     value={position}
     aria-label={label}
     aria-valuetext={valueText}
-    oninput={(event) => (draft = Number(event.currentTarget.value))}
+    oninput={(event) => commit(Number(event.currentTarget.value))}
     onchange={(event) => commit(Number(event.currentTarget.value))}
     onpointerup={handlePointerUp}
     onkeydown={handleKeydown}

@@ -41,13 +41,15 @@ describe("BlendedScale", () => {
     expect(queryByRole("button", { name: "Clear rating" })).toBeNull();
   });
 
-  it("previews while dragging and rates on release", async () => {
+  it("rates live at every stop while dragging, so the map follows the thumb", async () => {
     const { slider, container, onchange } = renderScale(3);
+    await fireEvent.input(slider, { target: { value: "5" } });
+    expect(onchange).toHaveBeenLastCalledWith(5);
+    expect(container.querySelector(".readout strong")?.textContent).toBe("5");
     await fireEvent.input(slider, { target: { value: "8" } });
-    expect(onchange).not.toHaveBeenCalled();
+    expect(onchange).toHaveBeenLastCalledWith(8);
     expect(container.querySelector(".readout strong")?.textContent).toBe("8");
-    await fireEvent.change(slider, { target: { value: "8" } });
-    expect(onchange).toHaveBeenCalledExactlyOnceWith(8);
+    expect(onchange).toHaveBeenCalledTimes(2);
   });
 
   it("rates on a click at the stop an unrated slider rests on", async () => {

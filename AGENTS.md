@@ -101,6 +101,14 @@ protector/exile bond drawn one-way is a half-drawn bond however it was first dra
 - **A connection endpoint may be the literal `"self"`, which is not a `Part.id`.**
   Anything that resolves endpoints by looking them up in the parts list gets
   `undefined` for Self. Self is never `unknown` and never carries a `PartRole`.
+- **The blended tide tints the node's fill on purpose.** A rated part's circle fills
+  with its accent from the bottom up (`tidePath`, `BLENDED_TIDE`), drawn under the
+  label at partial opacity so the role's own fill still shows above the water
+  line. It is the only thing allowed to paint inside a node: nothing else may
+  tint the fill, or the tide stops reading as "how blended". The other style,
+  the constellation, stays clear of the active badge; `layout.test.ts` checks it.
+  Which one is drawn is the reader's preference (`blendedStyle.ts`), kept outside
+  the map blob, so a backup never carries it.
 - **Deleting a part must delete every connection naming it,** as `sourceId` or
   `targetId`. A dangling id survives into localStorage and outlives the session that
   created it.

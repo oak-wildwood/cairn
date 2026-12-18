@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import { eclipseCrescent } from "../layout";
+import { tidePath } from "../layout";
 import { makePart } from "../testParts";
-import { BLENDED_ECLIPSE, SELF } from "../theme";
+import { BLENDED_CONSTELLATION, BLENDED_TIDE, NODE } from "../theme";
 import type { Part, PartRole } from "../types";
 import PartNode from "./PartNode.svelte";
 
@@ -89,8 +89,11 @@ describe("PartNode stroke dash", () => {
   });
 });
 
-describe("PartNode blended eclipse", () => {
-  function renderBlended(blended: number | null): HTMLElement {
+describe("PartNode blended rating", () => {
+  function renderBlended(
+    blended: number | null,
+    blendedStyle?: "tide" | "constellation",
+  ): HTMLElement {
     const { container } = render(PartNode, {
       props: {
         part: makePart({ name: "The Fixer", blended }),
@@ -102,35 +105,51 @@ describe("PartNode blended eclipse", () => {
         ontoggleactive: noop,
         dropTarget: false,
         drawing: false,
+        ...(blendedStyle ? { blendedStyle } : {}),
       },
     });
     return container;
   }
 
-  it("draws the rating as an eclipse of Self's gold, with no number, and says it", () => {
+  it("draws a tide by default, with no number, and says the rating", () => {
     const container = renderBlended(7);
-    const eclipse = container.querySelector(".blended-eclipse");
-    expect(eclipse?.querySelector("text")).toBeNull();
-    expect(eclipse?.querySelector("path.crescent")?.getAttribute("d")).toBe(
-      eclipseCrescent(7, BLENDED_ECLIPSE.radius),
-    );
-    expect(eclipse?.querySelector("path.crescent")?.getAttribute("fill")).toBe(SELF.stroke);
+    const tide = container.querySelector("path.blended-tide");
+    expect(tide?.getAttribute("d")).toBe(tidePath(7, NODE.radius - BLENDED_TIDE.inset));
+    expect(Number(tide?.getAttribute("opacity"))).toBe(BLENDED_TIDE.opacity);
+    expect(container.querySelector(".blended-constellation")).toBeNull();
     expect(container.querySelector("g.node")?.getAttribute("aria-label")).toBe(
       "The Fixer, manager, blended 7 of 10",
     );
   });
 
-  it("leaves only the gold rim when fully blended", () => {
-    const eclipse = renderBlended(10).querySelector(".blended-eclipse");
-    expect(eclipse?.querySelector("path.crescent")).toBeNull();
-    expect(eclipse?.querySelector("circle")?.getAttribute("stroke")).toBe(SELF.stroke);
+  it("draws the water under the name, so the label reads over it", () => {
+    const node = renderBlended(7).querySelector("g.node");
+    const children = [...(node?.children ?? [])];
+    const tide = children.findIndex((child) => child.classList.contains("blended-tide"));
+    const label = children.findIndex((child) => child.tagName.toLowerCase() === "text");
+    expect(tide).toBeGreaterThanOrEqual(0);
+    expect(tide).toBeLessThan(label);
   });
 
-  it("shows nothing for an unrated part", () => {
-    const container = renderBlended(null);
-    expect(container.querySelector(".blended-eclipse")).toBeNull();
-    expect(container.querySelector("g.node")?.getAttribute("aria-label")).toBe(
-      "The Fixer, manager",
-    );
+  it("draws a constellation instead when that style is chosen", () => {
+    const container = renderBlended(3, "constellation");
+    expect(container.querySelector("path.blended-tide")).toBeNull();
+    const dots = [...container.querySelectorAll(".blended-constellation circle")];
+    expect(dots).toHaveLength(10);
+    const lit = dots.filter((dot) => dot.getAttribute("fill") === BLENDED_CONSTELLATION.litColor);
+    expect(lit).toHaveLength(3);
+    expect(Number(lit[0].getAttribute("r"))).toBe(BLENDED_CONSTELLATION.litRadius);
+    expect(Number(dots[9].getAttribute("r"))).toBe(BLENDED_CONSTELLATION.unlitRadius);
+  });
+
+  it("shows nothing for an unrated part, in either style", () => {
+    for (const style of ["tide", "constellation"] as const) {
+      const container = renderBlended(null, style);
+      expect(container.querySelector(".blended-tide, .blended-constellation")).toBeNull();
+      expect(container.querySelector("g.node")?.getAttribute("aria-label")).toBe(
+        "The Fixer, manager",
+      );
+      cleanup();
+    }
   });
 });

@@ -410,54 +410,51 @@ export function isBlendedRating(value: unknown): value is number {
   );
 }
 
+/** How a part's blended rating is drawn on its node; a reader's preference. */
+export type BlendedStyle = "tide" | "constellation";
+
+export const BLENDED_STYLES: readonly BlendedStyle[] = ["tide", "constellation"];
+
 /**
- * The lit crescent of the blended eclipse, as an SVG path centred on the
- * origin: a disc of `radius` with an equal disc offset to its right taken
- * out of it. The offset is chosen so the covered share of the disc's *area*
- * is `blended / 10`, so a 5 really is half hidden and every step looks like
- * the same amount more. At 10 nothing is lit and this returns null; the
- * rim drawn round the disc is what's left.
+ * The blended tide: the part's circle filling from the bottom as it blends,
+ * as an SVG path centred on the node. The water line rises in equal steps of
+ * height, from a tenth of the way up at 1 to brim-full at 10, which is drawn
+ * as the whole circle.
  */
-export function eclipseCrescent(blended: number, radius: number): string | null {
-  const covered = blended / BLENDED_MAX;
-  if (covered >= 1) return null;
-  const offset = eclipseOffset(covered, radius);
-  const halfChord = Math.sqrt(radius * radius - (offset * offset) / 4);
-  const x = offset / 2;
-  const r = radius;
-  // Round the lit side of the disc from the top crossing to the bottom one,
-  // then back up the inner edge of the passing disc.
-  return [
-    `M ${x} ${-halfChord}`,
-    `A ${r} ${r} 0 1 0 ${x} ${halfChord}`,
-    `A ${r} ${r} 0 0 1 ${x} ${-halfChord}`,
-    "Z",
-  ].join(" ");
+export function tidePath(blended: number, radius: number): string {
+  const level = radius - 2 * radius * (blended / BLENDED_MAX);
+  if (level <= -radius) {
+    // Full: two half-circle arcs, since one arc can't end where it starts.
+    return `M ${-radius} 0 A ${radius} ${radius} 0 1 0 ${radius} 0 A ${radius} ${radius} 0 1 0 ${-radius} 0 Z`;
+  }
+  const halfWidth = Math.sqrt(radius * radius - level * level);
+  // Once the water line passes the centre, the water is the larger piece.
+  const large = level < 0 ? 1 : 0;
+  return `M ${-halfWidth} ${level} A ${radius} ${radius} 0 ${large} 0 ${halfWidth} ${level} Z`;
+}
+
+/** One dot of the blended constellation, relative to the node's centre. */
+export interface ConstellationDot {
+  x: number;
+  y: number;
+  lit: boolean;
 }
 
 /**
- * How far apart two equal discs' centres are when they overlap by `covered`
- * of one disc's area. Overlap shrinks as they separate, so this bisects
- * between touching-centres (all covered) and touching-edges (none).
+ * The blended constellation: one dot per point on the scale, in an arc
+ * along the inside bottom of the node, left to right, with as many lit as
+ * the rating. Bearings follow the map's convention (0 = north, clockwise).
  */
-export function eclipseOffset(covered: number, radius: number): number {
-  const overlap = (distance: number): number => {
-    const half = distance / 2;
-    const lens =
-      2 * radius * radius * Math.acos(half / radius) -
-      half * Math.sqrt(4 * radius * radius - distance * distance);
-    return lens / (Math.PI * radius * radius);
-  };
-  let near = 0;
-  let far = 2 * radius;
-  // Stryker disable next-line EqualityOperator: a 41st halving moves the answer by under 1e-11.
-  for (let step = 0; step < 40; step += 1) {
-    const middle = (near + far) / 2;
-    // Stryker disable next-line EqualityOperator: an exact float tie never comes up, and either side is right.
-    if (overlap(middle) > covered) near = middle;
-    else far = middle;
-  }
-  return (near + far) / 2;
+export function constellationDots(
+  blended: number,
+  ringRadius: number,
+  fromDeg: number,
+  spanDeg: number,
+): ConstellationDot[] {
+  return BLENDED_STEPS.map((step, index) => {
+    const bearing = fromDeg - (spanDeg * index) / (BLENDED_STEPS.length - 1);
+    return { ...polarToPoint(bearing, ringRadius), lit: step <= blended };
+  });
 }
 
 /** "7 of 10", or null for a part that hasn't been rated. */

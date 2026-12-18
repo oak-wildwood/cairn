@@ -1,20 +1,22 @@
 <script lang="ts">
   import {
     blendedLabel,
-    eclipseCrescent,
+    constellationDots,
     nodeStrokeDashArray,
     partCaption,
     polarToPoint,
+    tidePath,
     wrapLabel,
   } from "../layout";
+  import type { BlendedStyle } from "../layout";
   import {
     ACTIVE_TOGGLE,
-    BLENDED_ECLIPSE,
+    BLENDED_CONSTELLATION,
+    BLENDED_TIDE,
     HANDLE,
     isLowDefinition,
     NODE,
     ROLES,
-    SELF,
   } from "../theme";
   import type { Part, Point } from "../types";
   import ActiveBadge from "./ActiveBadge.svelte";
@@ -37,6 +39,8 @@
     /** False on a phone: the node can't be dragged and has no connection
      * handles. Tapping it and its active badge still work. */
     editable?: boolean;
+    /** How the blended rating is drawn, if the part has one. */
+    blendedStyle?: BlendedStyle;
   }
 
   const {
@@ -50,6 +54,7 @@
     dropTarget,
     drawing,
     editable = true,
+    blendedStyle = "tide",
   }: Props = $props();
 
   let hovered = $state(false);
@@ -80,8 +85,6 @@
    */
   const ACTIVE_TOGGLE_POSITION = polarToPoint(135, NODE.radius);
 
-  /** The blended eclipse mirrors the active toggle across the node. */
-  const ECLIPSE_POSITION = polarToPoint(BLENDED_ECLIPSE.bearingDeg, NODE.radius);
 
   function handleConnectStart(event: PointerEvent): void {
     if (event.button !== 0) return;
@@ -310,6 +313,18 @@
     filter={lowDefinition ? undefined : "url(#glow)"}
   />
 
+  {#if part.blended !== null && blendedStyle === "tide"}
+    <!-- Under the name, so the label reads over the water. Hidden from
+         assistive technology: the rating is in the node's own label. -->
+    <path
+      class="blended-tide"
+      d={tidePath(part.blended, NODE.radius - BLENDED_TIDE.inset)}
+      fill={tokens.accent}
+      opacity={BLENDED_TIDE.opacity}
+      aria-hidden="true"
+    />
+  {/if}
+
   {#each lines as line, index (index)}
     <text
       y={firstLineY + index * NODE.lineHeight}
@@ -362,27 +377,18 @@
     </g>
   {/if}
 
-  {#if part.blended !== null}
-    {@const crescent = eclipseCrescent(part.blended, BLENDED_ECLIPSE.radius)}
-    <!-- Read-only on the map; rated from the detail panel or the modal. Its
-         number is in the node's own aria-label, so this is hidden from
-         assistive technology rather than read twice. -->
-    <g
-      class="blended-eclipse"
-      transform="translate({ECLIPSE_POSITION.x}, {ECLIPSE_POSITION.y})"
-      aria-hidden="true"
-    >
-      <title>Blended {blended}</title>
-      <circle
-        r={BLENDED_ECLIPSE.radius}
-        fill={tokens.nodeFill}
-        stroke={SELF.stroke}
-        stroke-width={BLENDED_ECLIPSE.rimWidth}
-        stroke-opacity={BLENDED_ECLIPSE.rimOpacity}
-      />
-      {#if crescent !== null}
-        <path class="crescent" d={crescent} fill={SELF.stroke} />
-      {/if}
+  {#if part.blended !== null && blendedStyle === "constellation"}
+    <g class="blended-constellation" aria-hidden="true">
+      {#each constellationDots(part.blended, BLENDED_CONSTELLATION.ringRadius, BLENDED_CONSTELLATION.fromDeg, BLENDED_CONSTELLATION.spanDeg) as dot, index (index)}
+        <circle
+          class:lit={dot.lit}
+          cx={dot.x}
+          cy={dot.y}
+          r={dot.lit ? BLENDED_CONSTELLATION.litRadius : BLENDED_CONSTELLATION.unlitRadius}
+          fill={dot.lit ? BLENDED_CONSTELLATION.litColor : tokens.accent}
+          opacity={dot.lit ? 1 : BLENDED_CONSTELLATION.unlitOpacity}
+        />
+      {/each}
     </g>
   {/if}
 
@@ -448,7 +454,8 @@
     cursor: pointer;
   }
 
-  .blended-eclipse {
+  .blended-tide,
+  .blended-constellation {
     pointer-events: none;
   }
 

@@ -312,26 +312,39 @@ export const ACTIVE_TOGGLE = {
 } as const;
 
 /**
- * DERIVED: no equivalent in the source design. The "how blended" rating,
- * drawn as an eclipse: a small disc of Self's gold on the node's lower-left,
- * with the part's own dark disc passing across it. The more blended the
- * part, the more of Self's light it covers; at 10 only a thin gold rim is
- * left. That is the IFS sense of blending, a part standing in front of
- * Self. Gold is Self's colour everywhere else on the map, so here too it
- * means Self, not anything about the part.
+ * DERIVED: no equivalent in the source design. The "how blended" rating, in
+ * the two ways a person can choose to see it on the map (`BlendedStyle`).
  *
- * It sits where the active badge's mirror would be, lower-left, so the two
- * quick-glance marks pair up and neither lands on a connection handle at the
- * four cardinal points. The exact number is in the panel and the node's
- * aria-label; the eclipse is for reading the map at a glance. Absent while
- * a part is unrated, since an uncovered disc would read as a rating.
+ * Tide, the default: the part's circle fills with its own colour from the
+ * bottom up as it blends, as if the part were flooding the space Self would
+ * hold. It tints the node's fill, under the name, so the opacity keeps the
+ * label readable at 10 and the role's own fill visible above the water line.
+ * The inset keeps the water inside the stroke rather than thickening it.
+ *
+ * Constellation: ten small dots along the inside bottom of the circle, the
+ * rating lighting that many. The one way the exact number can be counted off
+ * a printed map. Lit dots are the label's near-white; unlit ones are faint
+ * role colour, so all ten always show where the scale ends. The arc stays
+ * below the label's two lines and clear of the active badge.
+ *
+ * Both are absent while a part is unrated, since an empty tide or ten unlit
+ * dots would read as a rating.
  */
-export const BLENDED_ECLIPSE = {
-  bearingDeg: 225,
-  radius: 8.5,
-  /** The gold rim round the whole disc, so a full eclipse still reads. */
-  rimWidth: 1.2,
-  rimOpacity: 0.75,
+export const BLENDED_TIDE = {
+  inset: 0.9,
+  opacity: 0.42,
+} as const;
+
+export const BLENDED_CONSTELLATION = {
+  /** Inside enough that the right-most dot clears the active badge at 135°. */
+  ringRadius: 32,
+  /** Bearing of the first (left-most) dot; the rest run clockwise-back to the right. */
+  fromDeg: 230,
+  spanDeg: 100,
+  litRadius: 2.1,
+  unlitRadius: 1.6,
+  litColor: "#F4F1E8",
+  unlitOpacity: 0.35,
 } as const;
 
 /* -------------------------------------------------------------------------- */
