@@ -48,6 +48,7 @@ describe("initial state at import", () => {
     expect(store.connections).toEqual(EXAMPLE_CONNECTIONS);
     expect(store.showingExample).toBe(true);
     expect(store.ownerName).toBe("");
+    expect(store.groups).toEqual([]);
   });
 
   it("restores a stored map as the user's own, with its owner", async () => {
@@ -59,6 +60,21 @@ describe("initial state at import", () => {
     expect(store.connections).toEqual(STORED.connections);
     expect(store.showingExample).toBe(false);
     expect(store.ownerName).toBe("Demo User");
+  });
+
+  it("restores a stored map's groups", async () => {
+    const groups = [{ id: "g1", name: "Guards", color: "teal" as const, memberIds: ["a"] }];
+    saveState({ ...STORED, groups });
+
+    const store = await freshStore();
+
+    expect(store.groups).toEqual(groups);
+  });
+
+  it("starts with no groups for a stored map saved before groups existed", async () => {
+    saveState(STORED);
+    const store = await freshStore();
+    expect(store.groups).toEqual([]);
   });
 
   it("leaves the owner empty for a stored map saved before it had one", async () => {
@@ -95,7 +111,8 @@ describe("initial state at import", () => {
   // The fixture wins on screen but must stay marked as the sample, so the
   // save effect declines to write it over the stored map.
   it("prefers a ?parts= fixture over a stored map, without claiming it as the user's", async () => {
-    saveState(STORED);
+    // The stored map's groups name its own parts, so they don't come along.
+    saveState({ ...STORED, groups: [{ id: "g1", name: "Guards", color: "teal", memberIds: ["a"] }] });
     history.pushState({}, "", "/?parts=3");
     const fixture = makeFixtureMap(3);
 
@@ -103,6 +120,7 @@ describe("initial state at import", () => {
 
     expect(store.parts).toEqual(fixture.parts);
     expect(store.connections).toEqual(fixture.connections);
+    expect(store.groups).toEqual([]);
     expect(store.showingExample).toBe(true);
   });
 
@@ -112,6 +130,7 @@ describe("initial state at import", () => {
     expect(store.activeFilter).toBeNull();
     expect(store.activeOnlyFilter).toBe(false);
     expect(store.tagFilter).toEqual([]);
+    expect(store.groupFilter).toBeNull();
     expect(store.hasActiveFilter).toBe(false);
   });
 });
