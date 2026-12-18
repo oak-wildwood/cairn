@@ -8,8 +8,9 @@ import {
   saveStateDebounced,
 } from "./persistence";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
-import type { Connection, PersistedState } from "./types";
-import { makePart } from "./testParts";
+import { GROUP_COLORS } from "./theme";
+import type { Connection, GroupColor, PersistedState } from "./types";
+import { makeGroup, makePart } from "./testParts";
 
 function validState(overrides: Partial<PersistedState> = {}): PersistedState {
   return {
@@ -242,6 +243,68 @@ describe("parseMap", () => {
     it("rejects ownerName present but not a string", () => {
       const state = { ...emptyState(), ownerName: 42 as never };
       expect(parseMap(JSON.stringify(state))).toBeNull();
+    });
+  });
+
+  describe("groups", () => {
+    it("accepts a map with no groups field, as every older blob is", () => {
+      const result = parseMap(JSON.stringify(validState()));
+      expect(result).not.toBeNull();
+      expect(result?.groups).toBeUndefined();
+    });
+
+    it.each(Object.keys(GROUP_COLORS) as GroupColor[])(
+      "accepts every palette colour, here %s",
+      (color) => {
+        const state = validState({ groups: [makeGroup({ color })] });
+        expect(parseMap(JSON.stringify(state))?.groups?.[0].color).toBe(color);
+      },
+    );
+
+    it("keeps a valid group as written", () => {
+      const group = makeGroup({ id: "g1", name: "Guards", color: "violet", memberIds: ["b", "a"] });
+      expect(parseMap(JSON.stringify(validState({ groups: [group] })))?.groups).toEqual([group]);
+    });
+
+    it.each([
+      ["groups is not an array", { groups: {} }],
+      ["a group is null", { groups: [null] }],
+      ["a group's id is not a string", { groups: [{ ...makeGroup(), id: 1 }] }],
+      ["a group's name is not a string", { groups: [{ ...makeGroup(), name: null }] }],
+      ["a group's colour is outside the palette", { groups: [{ ...makeGroup(), color: "#ff0000" }] }],
+      ["a group's colour is not a string", { groups: [{ ...makeGroup(), color: 3 }] }],
+      ["memberIds is not an array", { groups: [{ ...makeGroup(), memberIds: "a" }] }],
+      ["a member id is not a string", { groups: [{ ...makeGroup(), memberIds: ["a", 2] }] }],
+    ])("rejects the map when %s", (_what, overrides) => {
+      const state = { ...validState(), ...overrides };
+      expect(parseMap(JSON.stringify(state))).toBeNull();
+    });
+
+    it("drops members that aren't parts, and a member listed twice", () => {
+      const state = validState({
+        groups: [makeGroup({ memberIds: ["b", "gone", "a", "b"] })],
+      });
+      expect(parseMap(JSON.stringify(state))?.groups?.[0].memberIds).toEqual(["b", "a"]);
+    });
+
+    it("keeps a group that tidying leaves empty", () => {
+      const state = validState({ groups: [makeGroup({ id: "g1", memberIds: ["gone"] })] });
+      expect(parseMap(JSON.stringify(state))?.groups).toEqual([
+        makeGroup({ id: "g1", memberIds: [] }),
+      ]);
+    });
+
+    it("validates and tidies groups on a schema-1 map too", () => {
+      const legacy = {
+        schemaVersion: 1,
+        parts: [makeLegacyPart({ id: "a" })],
+        connections: [],
+        groups: [makeGroup({ memberIds: ["a", "gone"] })],
+      };
+      expect(parseMap(JSON.stringify(legacy))?.groups?.[0].memberIds).toEqual(["a"]);
+      expect(
+        parseMap(JSON.stringify({ ...legacy, groups: [{ ...makeGroup(), color: "red" }] })),
+      ).toBeNull();
     });
   });
 
