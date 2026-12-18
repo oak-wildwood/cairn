@@ -26,23 +26,23 @@
   },
   "homepage": "https://github.com/oak-wildwood/cairn#readme",
   "devDependencies": {
-    "@stryker-mutator/core": "^10.0.0",
-    "@stryker-mutator/vitest-runner": "^10.0.0",
-    "@sveltejs/vite-plugin-svelte": "^7.3.0",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@testing-library/svelte": "^5.4.2",
-    "@tsconfig/svelte": "^5.0.8",
+    "@tsconfig/svelte": "^5.0.9",
     "@types/d3-scale": "^4.0.9",
     "@types/d3-shape": "^3.2.0",
     "jsdom": "^29.1.1",
-    "svelte": "^5.57.0",
-    "svelte-check": "^4.7.6",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.0",
     "typescript": "^6.0.3",
-    "vite": "^8.2.2",
+    "vite": "^8.4.3",
     "vitest": "^4.1.11"
   },
   "dependencies": {
-    "d3-scale": "^4.0.2",
-    "d3-shape": "^3.2.0",
+    "d3-scale": "^4.0.3",
+    "d3-shape": "^3.2.1",
     "html-to-image": "^1.11.13",
     "jspdf": "^4.2.1"
   }
