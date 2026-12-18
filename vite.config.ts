@@ -8,11 +8,11 @@ import { defineConfig } from "vitest/config";
 const root = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
-  // Relative rather than root-absolute so the same build works whether
-  // it's served from the domain root (Vercel previews) or a subpath
-  // (production, at /cairn/ on GitHub Pages). An absolute base breaks on
-  // the subpath: the browser resolves "/assets/..." from the domain root
-  // regardless of which folder index.html sits in.
+  // Relative rather than root-absolute so the same build works from the
+  // domain root (Vercel, previews and production) or from any subpath it
+  // might be served under. An absolute base breaks on a subpath: the
+  // browser resolves "/assets/..." from the domain root regardless of
+  // which folder index.html sits in.
   base: "./",
   plugins: [svelte()],
   // Under Vitest, resolve Svelte's client runtime rather than its server one.
@@ -23,10 +23,10 @@ export default defineConfig({
   build: {
     rollupOptions: {
       // The demo page (see demo/index.html) is a second static entry, not
-      // a client-side route — this host is GitHub Pages, which has no
-      // server to rewrite a path like /demo to index.html. Listing it here
-      // is what makes `npm run build` emit dist/demo/index.html as a real
-      // file that Pages can serve directly.
+      // a client-side route — the app is deployed as static files with no
+      // rewrite of a path like /demo to index.html. Listing it here is what
+      // makes `npm run build` emit dist/demo/index.html as a real file the
+      // host can serve directly.
       input: {
         main: `${root}index.html`,
         demo: `${root}demo/index.html`,
