@@ -451,19 +451,19 @@
         <!-- data-export-hide: a live control, same as the close button. Only
              offered where something can open the wizard. -->
         {#if oncliniciannotes}
-        <button
-          type="button"
-          class="edit-feelings cta wizard-start"
-          style:color={accent}
-          data-export-hide
-          onclick={() => oncliniciannotes(part.id)}
-        >
-          {clinicianProgress === 0
-            ? "Get to know this part"
-            : clinicianProgress < CLINICIAN_QUESTIONS.length
-              ? `Continue (${clinicianProgress} of ${CLINICIAN_QUESTIONS.length} answered)`
-              : "Review answers"}
-        </button>
+          <button
+            type="button"
+            class="edit-feelings cta wizard-start"
+            style:color={accent}
+            data-export-hide
+            onclick={() => oncliniciannotes(part.id)}
+          >
+            {clinicianProgress === 0
+              ? "Get to know this part"
+              : clinicianProgress < CLINICIAN_QUESTIONS.length
+                ? `Continue (${clinicianProgress} of ${CLINICIAN_QUESTIONS.length} answered)`
+                : "Review answers"}
+          </button>
         {/if}
       </section>
 

@@ -85,4 +85,36 @@ describe("ClinicianNotesWizard", () => {
     expect(oncancel).toHaveBeenCalledTimes(1);
     expect(onsave).not.toHaveBeenCalled();
   });
+
+  it("moves on with Cmd or Ctrl+Enter, but plain Enter stays for a new line", async () => {
+    const { prompt, getByLabelText } = renderWizard();
+    const first = getByLabelText(CLINICIAN_QUESTIONS[0].prompt);
+    await fireEvent.keyDown(first, { key: "Enter" });
+    expect(prompt()).toBe(CLINICIAN_QUESTIONS[0].prompt);
+    await fireEvent.keyDown(first, { key: "Enter", ctrlKey: true });
+    expect(prompt()).toBe(CLINICIAN_QUESTIONS[1].prompt);
+    await fireEvent.keyDown(getByLabelText(CLINICIAN_QUESTIONS[1].prompt), {
+      key: "Enter",
+      metaKey: true,
+    });
+    expect(prompt()).toBe(CLINICIAN_QUESTIONS[2].prompt);
+  });
+
+  it("only Enter moves on with a modifier held", async () => {
+    const { prompt, getByLabelText } = renderWizard();
+    await fireEvent.keyDown(getByLabelText(CLINICIAN_QUESTIONS[0].prompt), {
+      key: "a",
+      ctrlKey: true,
+    });
+    expect(prompt()).toBe(CLINICIAN_QUESTIONS[0].prompt);
+  });
+
+  it("cancels without saving when the dialog closes on Escape", async () => {
+    const { container, onsave, oncancel } = renderWizard();
+    const dialog = container.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+    await fireEvent(dialog as HTMLDialogElement, new Event("close"));
+    expect(oncancel).toHaveBeenCalledTimes(1);
+    expect(onsave).not.toHaveBeenCalled();
+  });
 });
