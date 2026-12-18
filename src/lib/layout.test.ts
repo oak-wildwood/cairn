@@ -11,6 +11,10 @@ import {
   groupRings,
   groupsForPart,
   haloArcPath,
+  haloEmphasis,
+  haloLabel,
+  nextGroupColor,
+  NODE_EXTENT,
   nodeStrokeDashArray,
   partCaption,
   pointToBearing,
@@ -20,7 +24,17 @@ import {
   survivesFilters,
   wrapLabel,
 } from "./layout";
-import { CONNECTION, CONNECTOR_COLORS, GROUP_HALO, NODE, VIEWBOX } from "./theme";
+import {
+  CONNECTION,
+  CONNECTOR_COLORS,
+  GROUP_COLORS,
+  GROUP_HALO,
+  GROUP_HALO_HOVER,
+  GROUP_TOOLTIP,
+  NODE,
+  VIEWBOX,
+} from "./theme";
+import type { GroupColor } from "./types";
 import type { ConnectorColorKey } from "./theme";
 import { SELF_ID } from "./types";
 import type { Point } from "./types";
@@ -406,6 +420,147 @@ describe("groupRings", () => {
   it("draws nothing for a part in no group", () => {
     expect(groupRings("a", [makeGroup({ memberIds: ["b"] })])).toEqual([]);
   });
+
+  it("gives the filtered group the outermost ring when the cap would hide it", () => {
+    const groups = Array.from({ length: GROUP_HALO.maxRings + 2 }, (_, index) =>
+      makeGroup({ id: `g${index}`, memberIds: ["a"] }),
+    );
+    const last = groups[groups.length - 1].id;
+    const rings = groupRings("a", groups, last);
+    expect(rings).toHaveLength(GROUP_HALO.maxRings);
+    expect(rings.map((ring) => ring.groupId)).toEqual([
+      ...groups.slice(0, GROUP_HALO.maxRings - 1).map((group) => group.id),
+      last,
+    ]);
+    expect(rings[rings.length - 1].radius).toBe(
+      GROUP_HALO.firstRingRadius + (GROUP_HALO.maxRings - 1) * GROUP_HALO.ringSpacing,
+    );
+  });
+
+  it("leaves the order alone when the filtered group already has a ring", () => {
+    const groups = Array.from({ length: GROUP_HALO.maxRings + 1 }, (_, index) =>
+      makeGroup({ id: `g${index}`, memberIds: ["a"] }),
+    );
+    expect(groupRings("a", groups, "g0").map((ring) => ring.groupId)).toEqual(
+      groups.slice(0, GROUP_HALO.maxRings).map((group) => group.id),
+    );
+  });
+
+  it("ignores a filtered group the part is not in", () => {
+    const groups = [
+      ...Array.from({ length: GROUP_HALO.maxRings + 1 }, (_, index) =>
+        makeGroup({ id: `g${index}`, memberIds: ["a"] }),
+      ),
+      makeGroup({ id: "other", memberIds: ["b"] }),
+    ];
+    expect(groupRings("a", groups, "other").map((ring) => ring.groupId)).toEqual(
+      groups.slice(0, GROUP_HALO.maxRings).map((group) => group.id),
+    );
+  });
+});
+
+describe("haloLabel", () => {
+  it("draws nothing for a part in no group", () => {
+    expect(haloLabel([])).toBeNull();
+  });
+
+  it("names every group, inner ring first, one line apart", () => {
+    const groups = Array.from({ length: GROUP_HALO.maxRings + 1 }, (_, index) =>
+      makeGroup({ id: `g${index}`, name: `Team ${index}`, color: "sky" }),
+    );
+    const label = haloLabel(groups);
+    if (!label) throw new Error("expected a label");
+    expect(label.rows.map((row) => row.name)).toEqual(groups.map((group) => group.name));
+    expect(label.rows.map((row) => row.color)).toEqual(groups.map(() => "sky"));
+    expect(label.rows[1].y - label.rows[0].y).toBe(GROUP_TOOLTIP.lineHeight);
+    expect(label.height).toBe(
+      GROUP_TOOLTIP.padY * 2 + groups.length * GROUP_TOOLTIP.lineHeight,
+    );
+  });
+
+  it("sits above the outermost ring, clear of it, centred on the node", () => {
+    for (const count of [1, 2, GROUP_HALO.maxRings, GROUP_HALO.maxRings + 2]) {
+      const groups = Array.from({ length: count }, (_, index) =>
+        makeGroup({ id: `g${index}` }),
+      );
+      const label = haloLabel(groups);
+      if (!label) throw new Error("expected a label");
+      const rings = Math.min(count, GROUP_HALO.maxRings);
+      const crown =
+        GROUP_HALO.firstRingRadius +
+        (rings - 1) * GROUP_HALO.ringSpacing +
+        GROUP_HALO.ringWidth / 2;
+      // The box's bottom edge is exactly one gap above the crown of the halo.
+      expect(label.y + label.height).toBeCloseTo(-crown - GROUP_TOOLTIP.gap);
+      expect(label.x).toBeCloseTo(-label.width / 2);
+      // Every row's baseline is inside the box.
+      for (const row of label.rows) {
+        expect(row.y).toBeGreaterThan(label.y);
+        expect(row.y).toBeLessThan(label.y + label.height);
+      }
+    }
+  });
+
+  it("widens for a longer name", () => {
+    const short = haloLabel([makeGroup({ name: "Guards" })]);
+    const long = haloLabel([makeGroup({ name: "The ones who keep watch" })]);
+    if (!short || !long) throw new Error("expected labels");
+    expect(long.width).toBeGreaterThan(short.width);
+    // Wide enough for the dot, the gap and the padding on top of any text.
+    expect(short.width).toBeGreaterThan(
+      GROUP_TOOLTIP.padX * 2 + GROUP_TOOLTIP.dotRadius * 2 + GROUP_TOOLTIP.dotGap,
+    );
+  });
+});
+
+describe("haloEmphasis", () => {
+  const normal = { opacity: GROUP_HALO.opacity, width: GROUP_HALO.ringWidth };
+
+  it("draws every arc as normal when nothing is highlighted", () => {
+    expect(haloEmphasis("g1", null)).toEqual(normal);
+    expect(haloEmphasis("g1", [])).toEqual(normal);
+  });
+
+  it("brings a highlighted group forward and steps the rest back", () => {
+    expect(haloEmphasis("g1", ["g1"])).toEqual({
+      opacity: GROUP_HALO_HOVER.emphasisOpacity,
+      width: GROUP_HALO.ringWidth + GROUP_HALO_HOVER.emphasisExtraWidth,
+    });
+    expect(haloEmphasis("g2", ["g1"])).toEqual({
+      opacity: GROUP_HALO_HOVER.dimOpacity,
+      width: GROUP_HALO.ringWidth,
+    });
+    // The highlight really is brighter, and the dim really is dimmer.
+    expect(GROUP_HALO_HOVER.emphasisOpacity).toBeGreaterThan(GROUP_HALO.opacity);
+    expect(GROUP_HALO_HOVER.dimOpacity).toBeLessThan(GROUP_HALO.opacity);
+  });
+
+  it("highlights every group in the list", () => {
+    expect(haloEmphasis("g2", ["g1", "g2"]).opacity).toBe(GROUP_HALO_HOVER.emphasisOpacity);
+  });
+});
+
+describe("nextGroupColor", () => {
+  const palette = Object.keys(GROUP_COLORS) as GroupColor[];
+
+  it("starts with the first palette colour", () => {
+    expect(nextGroupColor([])).toBe(palette[0]);
+  });
+
+  it("picks the first colour no group uses yet", () => {
+    expect(nextGroupColor([makeGroup({ color: palette[0] })])).toBe(palette[1]);
+    expect(
+      nextGroupColor([makeGroup({ color: palette[1] }), makeGroup({ color: palette[0] })]),
+    ).toBe(palette[2]);
+    expect(nextGroupColor([makeGroup({ color: palette[1] })])).toBe(palette[0]);
+  });
+
+  it("cycles through the palette once every colour is taken", () => {
+    const all = palette.map((color, index) => makeGroup({ id: `g${index}`, color }));
+    expect(nextGroupColor(all)).toBe(palette[all.length % palette.length]);
+    const more = [...all, makeGroup({ id: "extra", color: palette[0] })];
+    expect(nextGroupColor(more)).toBe(palette[1]);
+  });
 });
 
 describe("wrapLabel", () => {
@@ -492,14 +647,28 @@ describe("computeViewBox", () => {
   });
 
   it("measures a node above Self by its upward reach alone", () => {
-    // Reach is 15 + 731 + 54 = 800 past the frame's half-height of 385, so
-    // 2.08x: the next 5% step is 2.10x. Adding rather than subtracting the
+    // Reach is 15 + 713 + 72.5 = 800.5 past the frame's half-height of 385,
+    // so 2.08x: the next 5% step is 2.10x. Adding rather than subtracting the
     // node's up-extent, or measuring from the wrong edge, lands elsewhere.
     // A 2.10x step, not 2.05x: 770 x 2.05 is exactly 1578.5, where rounding
     // would depend on float error in the stepped scale.
-    const box = computeViewBox([{ x: 0, y: -731 }]);
+    const box = computeViewBox([{ x: 0, y: -713 }]);
     expect(box.width).toBe(Math.round(VIEWBOX.width * 2.1));
     expect(box.height).toBe(Math.round(VIEWBOX.height * 2.1));
+  });
+
+  it("frames a full stack of group halos above a node", () => {
+    // The outermost halo's outer edge, which NODE_EXTENT.up has to clear.
+    const crown =
+      GROUP_HALO.firstRingRadius +
+      (GROUP_HALO.maxRings - 1) * GROUP_HALO.ringSpacing +
+      GROUP_HALO.ringWidth / 2;
+    expect(NODE_EXTENT.up).toBeGreaterThanOrEqual(crown);
+    // A node whose crown just touches the top edge stays in the minimum frame;
+    // one a unit higher pushes it out.
+    const topY = VIEWBOX.y + crown;
+    expect(computeViewBox([{ x: 0, y: topY }]).height).toBe(VIEWBOX.height);
+    expect(computeViewBox([{ x: 0, y: topY - 1 }]).height).toBeGreaterThan(VIEWBOX.height);
   });
 
   it("measures a node below Self by its caption's downward reach alone", () => {

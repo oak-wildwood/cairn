@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeGroup, makePart } from "../testParts";
-import type { PartGroup } from "../types";
+import type { GroupColor, PartGroup } from "../types";
 import GroupModal from "./GroupModal.svelte";
 
 // jsdom has no `showModal` at all, so there is no original for `vi.spyOn`
@@ -24,11 +24,23 @@ const PARTS = [
   makePart({ id: "kid", name: "The Kid", role: "exile" }),
 ];
 
-function renderModal(group: PartGroup | null, initialMemberIds: string[] = []) {
+function renderModal(
+  group: PartGroup | null,
+  initialMemberIds: string[] = [],
+  defaultColor?: GroupColor,
+) {
   const onsubmit = vi.fn();
   const ondelete = vi.fn();
   const utils = render(GroupModal, {
-    props: { group, parts: PARTS, initialMemberIds, onsubmit, ondelete, oncancel: () => {} },
+    props: {
+      group,
+      parts: PARTS,
+      initialMemberIds,
+      onsubmit,
+      ondelete,
+      oncancel: () => {},
+      ...(defaultColor ? { defaultColor } : {}),
+    },
   });
   return { ...utils, onsubmit, ondelete };
 }
@@ -60,6 +72,19 @@ describe("GroupModal", () => {
       color: "violet",
       memberIds: ["fixer", "kid"],
     });
+  });
+
+  it("starts a new group in the colour it was handed", async () => {
+    const { getByRole, getByLabelText, onsubmit } = renderModal(null, [], "sky");
+    expect((getByRole("radio", { name: "Sky" }) as HTMLInputElement).checked).toBe(true);
+    await fireEvent.input(getByLabelText("Name"), { target: { value: "Guards" } });
+    await fireEvent.click(getByRole("button", { name: "Create group" }));
+    expect(onsubmit).toHaveBeenCalledWith({ name: "Guards", color: "sky", memberIds: [] });
+  });
+
+  it("keeps an existing group's own colour over the default", () => {
+    const { getByRole } = renderModal(makeGroup({ color: "sage" }), [], "sky");
+    expect((getByRole("radio", { name: "Sage" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("starts a new group with the members it was handed", () => {

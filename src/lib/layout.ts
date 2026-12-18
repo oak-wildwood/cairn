@@ -1,5 +1,14 @@
 import { scalePoint } from "d3-scale";
-import { CONNECTION, GROUP_HALO, isLowDefinition, NODE, VIEWBOX } from "./theme";
+import {
+  CONNECTION,
+  GROUP_COLORS,
+  GROUP_HALO,
+  GROUP_HALO_HOVER,
+  GROUP_TOOLTIP,
+  isLowDefinition,
+  NODE,
+  VIEWBOX,
+} from "./theme";
 import type { ConnectorColorKey } from "./theme";
 import { SELF_ID } from "./types";
 import type {
@@ -472,21 +481,113 @@ export interface GroupRing {
 /**
  * The halo rings drawn around a part, one per group it belongs to, stepping
  * outward from `GROUP_HALO.firstRingRadius`. Capped at `GROUP_HALO.maxRings`:
- * any further ring would run into the caption beneath the node, so a part in
- * more groups than that shows the first few here and lists the rest in its
- * detail panel.
+ * past that the arcs start to crowd the neighbouring nodes, so a part in more
+ * groups shows the first few here, names them all on hover, and lists them
+ * in its detail panel.
  */
 export function groupRings(
   partId: string,
   groups: readonly PartGroup[],
+  pinnedGroupId: string | null = null,
 ): GroupRing[] {
-  return groupsForPart(partId, groups)
-    .slice(0, GROUP_HALO.maxRings)
-    .map((group, index) => ({
+  const memberOf = groupsForPart(partId, groups);
+  let shown = memberOf.slice(0, GROUP_HALO.maxRings);
+  // The group the legend is filtering to always gets a ring, even past the
+  // cap: otherwise filtering to it would leave this part bright with nothing
+  // on it in that group's colour. It takes the outermost slot.
+  const pinned = memberOf.find((group) => group.id === pinnedGroupId);
+  if (pinned && !shown.includes(pinned)) {
+    shown = [...shown.slice(0, GROUP_HALO.maxRings - 1), pinned];
+  }
+  return shown.map((group, index) => ({
+    groupId: group.id,
+    color: group.color,
+    radius: GROUP_HALO.firstRingRadius + index * GROUP_HALO.ringSpacing,
+  }));
+}
+
+/** One row of the halo label: a group's colour dot and its name. */
+export interface HaloLabelRow {
+  groupId: string;
+  name: string;
+  color: GroupColor;
+  /** Baseline of the row's text, relative to the node's centre. */
+  y: number;
+}
+
+export interface HaloLabel {
+  /** The label's box, relative to the node's centre, centred on x = 0. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rows: HaloLabelRow[];
+}
+
+/**
+ * The label naming every group a part is in, inner ring first, laid out
+ * above the outermost halo so it never covers the node it describes. It
+ * names all of them, including any past `GROUP_HALO.maxRings` that have no
+ * ring of their own. Width is estimated from the glyph ratio the node labels
+ * already use, since SVG text can't be measured without the DOM.
+ */
+export function haloLabel(memberOf: readonly PartGroup[]): HaloLabel | null {
+  if (memberOf.length === 0) return null;
+  const t = GROUP_TOOLTIP;
+  const longest = Math.max(...memberOf.map((group) => group.name.length));
+  const textWidth = longest * t.fontSize * NODE.glyphWidthRatio * 1.1;
+  const width = t.padX * 2 + t.dotRadius * 2 + t.dotGap + textWidth;
+  const height = t.padY * 2 + memberOf.length * t.lineHeight;
+  const rings = Math.min(memberOf.length, GROUP_HALO.maxRings);
+  const crown =
+    GROUP_HALO.firstRingRadius +
+    (rings - 1) * GROUP_HALO.ringSpacing +
+    GROUP_HALO.ringWidth / 2;
+  const y = -crown - t.gap - height;
+  return {
+    x: -width / 2,
+    y,
+    width,
+    height,
+    rows: memberOf.map((group, index) => ({
       groupId: group.id,
+      name: group.name,
       color: group.color,
-      radius: GROUP_HALO.firstRingRadius + index * GROUP_HALO.ringSpacing,
-    }));
+      // Centred in its line: a cap-height of ~0.7em sits a third of a line
+      // below the line's middle.
+      y: y + t.padY + index * t.lineHeight + t.lineHeight / 2 + t.fontSize * 0.35,
+    })),
+  };
+}
+
+/**
+ * How strongly to draw one halo arc, given which groups (if any) are being
+ * highlighted: a highlighted team comes forward, everyone else steps back,
+ * and with nothing highlighted every arc is drawn as normal.
+ */
+export function haloEmphasis(
+  groupId: string,
+  highlighted: readonly string[] | null,
+): { opacity: number; width: number } {
+  const base = { opacity: GROUP_HALO.opacity, width: GROUP_HALO.ringWidth };
+  if (highlighted === null || highlighted.length === 0) return base;
+  return highlighted.includes(groupId)
+    ? {
+        opacity: GROUP_HALO_HOVER.emphasisOpacity,
+        width: GROUP_HALO.ringWidth + GROUP_HALO_HOVER.emphasisExtraWidth,
+      }
+    : { opacity: GROUP_HALO_HOVER.dimOpacity, width: GROUP_HALO.ringWidth };
+}
+
+/**
+ * The colour a new group starts with: the first palette colour no group uses
+ * yet, so two groups made without touching the swatches still look
+ * different. Once every colour is taken it cycles, by how many groups exist.
+ */
+export function nextGroupColor(groups: readonly PartGroup[]): GroupColor {
+  const palette = Object.keys(GROUP_COLORS) as GroupColor[];
+  const used = new Set(groups.map((group) => group.color));
+  return palette.find((color) => !used.has(color)) ?? palette[groups.length % palette.length];
 }
 
 /**
@@ -534,10 +635,20 @@ export function wrapLabel(name: string, maxChars = 12): [string] | [string, stri
  * glyph advances about 6.75 units, so a long caption like
  * "FIREFIGHTER · UNWITNESSED" runs to roughly 170 wide, or 85 either side of
  * centre. Rounded up to 90 for the descenders on a longer free-text status.
+ *
+ * Upward, the furthest-reaching mark is a full stack of group halos, whose
+ * crown sits over the top of the node. Every node is framed as if it had
+ * one: a part can join a group at any time, and a frame that jumped when it
+ * did would read as the map moving.
  */
-const NODE_EXTENT = {
-  /** The circle, plus room for the ring a selected node draws. */
-  up: NODE.radius + 8,
+export const NODE_EXTENT = {
+  /** The circle and its selected ring, or a full stack of halos if further. */
+  up: Math.max(
+    NODE.radius + 8,
+    GROUP_HALO.firstRingRadius +
+      (GROUP_HALO.maxRings - 1) * GROUP_HALO.ringSpacing +
+      GROUP_HALO.ringWidth / 2,
+  ),
   /** The caption's baseline, plus its own height. */
   down: NODE.metaOffset + NODE.metaSize,
   side: 90,

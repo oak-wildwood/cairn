@@ -9,7 +9,7 @@
   import Toast from "./lib/components/Toast.svelte";
   import ExportProgressModal from "./lib/components/ExportProgressModal.svelte";
   import GroupModal from "./lib/components/GroupModal.svelte";
-  import { groupsForPart } from "./lib/layout";
+  import { groupsForPart, nextGroupColor } from "./lib/layout";
   import Legend from "./lib/components/Legend.svelte";
   import PartDetailPanel from "./lib/components/PartDetailPanel.svelte";
   import PartModal from "./lib/components/PartModal.svelte";
@@ -272,6 +272,9 @@
     return store.groups.find((group) => group.id === target.id) ?? null;
   });
 
+  /** The group the legend's list is pointing at, lit up on the map. */
+  let legendHighlightGroupId = $state<string | null>(null);
+
   let startingFresh = $state(false);
   let showingDataInfo = $state(false);
 
@@ -476,6 +479,7 @@
           tagFilter={store.tagFilter}
           groups={store.groups}
           groupFilter={store.groupFilter}
+          highlightGroupId={legendHighlightGroupId}
           editable={!phone.matches}
         />
         {#if fileNotice}
@@ -523,6 +527,7 @@
         onGroupFilter={(groupId) => store.setGroupFilter(groupId)}
         onEditGroup={(id) => (editingGroup = { kind: "existing", id })}
         onCreateGroup={() => (editingGroup = { kind: "new", memberIds: [] })}
+        onHighlightGroup={(groupId) => (legendHighlightGroupId = groupId)}
       />
       <!-- Balances `.footer-note`'s width so `Legend` stays centered, the
            same job the old empty spacer did — but the classic bottom-right
@@ -574,6 +579,7 @@
       group={editingGroupTarget}
       parts={store.parts}
       initialMemberIds={editingGroup.kind === "new" ? editingGroup.memberIds : []}
+      defaultColor={nextGroupColor(store.groups)}
       oncancel={() => (editingGroup = null)}
       ondelete={(id) => {
         store.deleteGroup(id);

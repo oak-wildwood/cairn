@@ -20,6 +20,8 @@
     parts: readonly Part[];
     /** Members ticked when creating, e.g. the part whose panel asked. */
     initialMemberIds?: readonly string[];
+    /** The colour a new group starts on; see `nextGroupColor`. */
+    defaultColor?: GroupColor;
     onsubmit: (draft: GroupDraft) => void;
     ondelete?: (id: string) => void;
     oncancel: () => void;
@@ -29,6 +31,7 @@
     group,
     parts,
     initialMemberIds = [],
+    defaultColor = "teal",
     onsubmit,
     ondelete,
     oncancel,
@@ -43,10 +46,11 @@
   const initial = untrack(() => ({
     group,
     memberIds: group?.memberIds ?? initialMemberIds,
+    color: group?.color ?? defaultColor,
   }));
 
   let name = $state(initial.group?.name ?? "");
-  let color = $state<GroupColor>(initial.group?.color ?? "teal");
+  let color = $state<GroupColor>(initial.color);
   let memberIds = $state<string[]>([...initial.memberIds]);
 
   let dialog = $state<HTMLDialogElement | null>(null);

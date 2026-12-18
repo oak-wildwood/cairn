@@ -26,6 +26,7 @@
     onGroupFilter?: (groupId: string | null) => void;
     onEditGroup?: (groupId: string) => void;
     onCreateGroup?: () => void;
+    onHighlightGroup?: (groupId: string | null) => void;
   }
 
   const {
@@ -41,6 +42,7 @@
     onGroupFilter,
     onEditGroup,
     onCreateGroup,
+    onHighlightGroup,
   }: Props = $props();
 
   const counts = $derived(
@@ -216,6 +218,7 @@
     onFilter={(groupId) => onGroupFilter?.(groupId)}
     onEdit={(groupId) => onEditGroup?.(groupId)}
     onCreate={() => onCreateGroup?.()}
+    onHighlight={(groupId) => onHighlightGroup?.(groupId)}
   />
 </div>
 

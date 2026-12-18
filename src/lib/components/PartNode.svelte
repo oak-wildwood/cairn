@@ -2,6 +2,7 @@
   import {
     groupRings,
     haloArcPath,
+    haloEmphasis,
     nodeStrokeDashArray,
     partCaption,
     polarToPoint,
@@ -10,7 +11,6 @@
   import {
     ACTIVE_TOGGLE,
     GROUP_COLORS,
-    GROUP_HALO,
     HANDLE,
     isLowDefinition,
     NODE,
@@ -39,12 +39,21 @@
     editable?: boolean;
     /** The groups this part belongs to, in the map's group order. */
     memberOf?: readonly PartGroup[];
+    /** A group that must get a ring even past the cap (the legend's filter). */
+    pinnedGroupId?: string | null;
+    /** Groups being highlighted across the map, or null for none. */
+    highlightedGroupIds?: readonly string[] | null;
+    /** Keyboard focus entering or leaving this node. */
+    onfocuschange?: (id: string, focused: boolean) => void;
   }
 
   const {
     part,
     position,
     memberOf = [],
+    pinnedGroupId = null,
+    highlightedGroupIds = null,
+    onfocuschange,
     selected,
     onselect,
     onmove,
@@ -241,7 +250,12 @@
     return Math.max(NODE.minLabelSize, Math.min(NODE.labelSize, fitted));
   });
   const meta = $derived(partCaption(part).toUpperCase());
-  const rings = $derived(groupRings(part.id, memberOf));
+  const rings = $derived(
+    groupRings(part.id, memberOf, pinnedGroupId).map((ring) => ({
+      ...ring,
+      ...haloEmphasis(ring.groupId, highlightedGroupIds),
+    })),
+  );
   const ariaLabel = $derived(
     [
       `${part.name}, ${partCaption(part)}`.replaceAll(" · ", ", "),
@@ -270,8 +284,14 @@
   onkeydown={handleKey}
   onpointerenter={() => (hovered = true)}
   onpointerleave={() => (hovered = false)}
-  onfocus={() => (focused = true)}
-  onblur={() => (focused = false)}
+  onfocus={() => {
+    focused = true;
+    onfocuschange?.(part.id, true);
+  }}
+  onblur={() => {
+    focused = false;
+    onfocuschange?.(part.id, false);
+  }}
   onpointerdown={handlePointerDown}
   onpointermove={handlePointerMove}
   onpointerup={handlePointerUp}
@@ -285,9 +305,9 @@
       d={haloArcPath(ring.radius)}
       fill="none"
       stroke={GROUP_COLORS[ring.color].color}
-      stroke-width={GROUP_HALO.ringWidth}
+      stroke-width={ring.width}
       stroke-linecap="round"
-      opacity={GROUP_HALO.opacity}
+      opacity={ring.opacity}
     />
   {/each}
 
@@ -438,6 +458,9 @@
      would start a drag from somewhere that doesn't look like the node. */
   .halo {
     pointer-events: none;
+    transition:
+      opacity 160ms ease,
+      stroke-width 160ms ease;
   }
 
   .active-toggle {

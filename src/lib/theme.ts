@@ -518,3 +518,39 @@ export const GROUP_HALO = {
   /** Half the open span at the bottom, in degrees either side of 180°. */
   gapDeg: 55,
 } as const;
+
+/**
+ * DERIVED: hovering a halo (or a group in the legend) lights that team up
+ * across the map. The emphasis stays inside the halo's own channel — only
+ * the arcs' opacity and width change, never a node's stroke, glow or fill.
+ * `hitWidth` is the invisible band over the crown that answers the pointer:
+ * one band for all of a part's rings, because rings 5 units apart are too
+ * fine to aim at one by one.
+ */
+export const GROUP_HALO_HOVER = {
+  emphasisOpacity: 1,
+  emphasisExtraWidth: 1,
+  /** Halos not in the highlighted team step back, but stay legible. */
+  dimOpacity: 0.25,
+  hitWidth: 20,
+} as const;
+
+/**
+ * DERIVED: the label naming a part's groups, shown above its crown while the
+ * halo is hovered or the node has keyboard focus. Type matches the connector
+ * labels (`CONNECTION.labelSize`); the surface is the panels' own dark.
+ */
+export const GROUP_TOOLTIP = {
+  fontSize: 11.5,
+  lineHeight: 17,
+  padX: 9,
+  padY: 6,
+  dotRadius: 4,
+  dotGap: 7,
+  /** Clear space between the outermost halo and the label's bottom edge. */
+  gap: 6,
+  cornerRadius: 6,
+  fill: "#12141f",
+  stroke: "#3A4058",
+  textColor: "#EDEAE0",
+} as const;

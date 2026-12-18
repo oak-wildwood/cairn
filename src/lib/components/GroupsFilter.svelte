@@ -15,9 +15,11 @@
     onFilter: (groupId: string | null) => void;
     onEdit: (groupId: string) => void;
     onCreate: () => void;
+    /** The group the pointer or focus is on in the list, or null on leaving. */
+    onHighlight?: (groupId: string | null) => void;
   }
 
-  const { groups, groupFilter, onFilter, onEdit, onCreate }: Props = $props();
+  const { groups, groupFilter, onFilter, onEdit, onCreate, onHighlight }: Props = $props();
 
   const current = $derived(groups.find((group) => group.id === groupFilter) ?? null);
 
@@ -27,6 +29,7 @@
 
   function close(options: { refocus: boolean } = { refocus: false }): void {
     open = false;
+    onHighlight?.(null);
     if (options.refocus) trigger?.focus();
   }
 
@@ -115,7 +118,16 @@
             <span class="row-label">All groups</span>
           </label>
           {#each groups as group (group.id)}
-            <div class="row">
+            <!-- Pointing at a group lights its team up on the map, so the
+                 list and the halos can be matched up without decoding colour. -->
+            <div
+              class="row"
+              role="presentation"
+              onpointerenter={() => onHighlight?.(group.id)}
+              onpointerleave={() => onHighlight?.(null)}
+              onfocusin={() => onHighlight?.(group.id)}
+              onfocusout={() => onHighlight?.(null)}
+            >
               <label class="row-choice">
                 <input
                   type="radio"
