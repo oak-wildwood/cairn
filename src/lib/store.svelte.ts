@@ -31,6 +31,14 @@ const restored = loadState();
  */
 const fixture = fixtureFromQuery();
 
+/** The legend's four filters, as `MapStore.filterSnapshot` captures them. */
+export interface FilterSnapshot {
+  role: SectorRole | null;
+  activeOnly: boolean;
+  tags: string[];
+  group: string | null;
+}
+
 /**
  * The map's shared reactive state.
  *
@@ -118,6 +126,37 @@ class MapStore {
 
   setGroupFilter(groupId: string | null): void {
     this.groupFilter = groupId;
+  }
+
+  /**
+   * The four legend filters as they stand, for putting back with
+   * `restoreFilters` after something has had to clear them, as the PDF
+   * export's "Every part" scope does. Kept here beside the filters so that a
+   * fifth filter is added to the snapshot in the same place it is declared,
+   * instead of being missed by a caller that lists them one by one.
+   */
+  filterSnapshot(): FilterSnapshot {
+    return {
+      role: this.activeFilter,
+      activeOnly: this.activeOnlyFilter,
+      tags: [...this.tagFilter],
+      group: this.groupFilter,
+    };
+  }
+
+  /** Clear every legend filter at once. */
+  clearFilters(): void {
+    this.activeFilter = null;
+    this.activeOnlyFilter = false;
+    this.tagFilter = [];
+    this.groupFilter = null;
+  }
+
+  restoreFilters(snapshot: FilterSnapshot): void {
+    this.activeFilter = snapshot.role;
+    this.activeOnlyFilter = snapshot.activeOnly;
+    this.tagFilter = [...snapshot.tags];
+    this.groupFilter = snapshot.group;
   }
 
   /** Whether the legend has anything narrowed right now, across all four filters. */

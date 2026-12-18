@@ -166,9 +166,7 @@
     // Snapshotted so the user's own filter and selection come back exactly
     // as they left them, regardless of what the export itself selects.
     const priorSelection = store.selectedPartId;
-    const priorFilter = store.activeFilter;
-    const priorActiveOnly = store.activeOnlyFilter;
-    const priorTags = [...store.tagFilter];
+    const priorFilters = store.filterSnapshot();
 
     // "Every part" clears the filters, so a page never shows its own part
     // dimmed by a filter this scope is deliberately overriding. "Only the
@@ -176,11 +174,7 @@
     // anything that wouldn't survive them, so a page's own part is never the
     // one greyed out, and the rest of each page's diagram renders exactly as
     // filtered on screen — which is the point of choosing that scope.
-    if (scope === "all") {
-      store.setFilter(null);
-      if (store.activeOnlyFilter) store.toggleActiveOnlyFilter();
-      if (store.tagFilter.length > 0) store.setTagFilter([]);
-    }
+    if (scope === "all") store.clearFilters();
 
     exportProgress = { current: 1, total: partIds.length };
     try {
@@ -204,9 +198,7 @@
     } finally {
       if (priorSelection !== null) store.select(priorSelection);
       else store.clearSelection();
-      store.setFilter(priorFilter);
-      if (store.activeOnlyFilter !== priorActiveOnly) store.toggleActiveOnlyFilter();
-      store.setTagFilter(priorTags);
+      store.restoreFilters(priorFilters);
       exportProgress = null;
     }
   }

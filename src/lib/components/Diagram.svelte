@@ -341,7 +341,8 @@
     if (event.button !== 0) return;
     const ctm = element?.getScreenCTM();
     if (!ctm) return;
-    (event.currentTarget as SVGRectElement).setPointerCapture(
+    // The backdrop, or a halo band handing its press on (see `.halo-hits`).
+    (event.currentTarget as Element).setPointerCapture(
       event.pointerId,
     );
     backdropPointers.set(event.pointerId, {
@@ -836,6 +837,45 @@
     >
   {/each}
 
+  <!--
+    Hover bands over each grouped part's crown. A layer of their own, under
+    the connectors and the nodes, rather than inside PartNode: inside the
+    node's own group, entering one would count as hovering the node (popping
+    its connection handles) and pressing on it would start a drag. Under the
+    connectors so a connector's end, which runs through the band, can still
+    be clicked. A band is otherwise canvas, so a press on it is handed to the
+    backdrop's own handlers: panning, pinching and clicking to clear all start
+    there as they would a few pixels further out.
+  -->
+  {#if !drawing}
+    <g class="halo-hits" aria-hidden="true" data-export-hide>
+      {#each haloedParts as part (part.id)}
+        {@const position = positions.get(part.id)}
+        {#if position}
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <path
+            class="halo-hit"
+            transform="translate({position.x}, {position.y})"
+            d={haloArcPath(HIT_RADIUS)}
+            fill="none"
+            stroke="transparent"
+            stroke-width={GROUP_HALO_HOVER.hitWidth}
+            onpointerdown={handleBackdropPointerDown}
+            onpointermove={handleBackdropPointerMove}
+            onpointerup={handleBackdropPointerUp}
+            onpointercancel={handleBackdropPointerUp}
+            onclick={handleBackdropClick}
+            onpointerenter={() => (hoveredHaloPartId = part.id)}
+            onpointerleave={() => {
+              if (hoveredHaloPartId === part.id) hoveredHaloPartId = null;
+            }}
+          />
+        {/if}
+      {/each}
+    </g>
+  {/if}
+
   <!-- connectors first, so nodes sit above them -->
   {#each drawableConnections as entry (entry.connection.id)}
     <!-- A connector fades unless both of its endpoints survive the filter:
@@ -895,36 +935,6 @@
       stroke-linecap="round"
       opacity="0.8"
     />
-  {/if}
-
-  <!--
-    Hover bands over each grouped part's crown. A layer of their own, under
-    the nodes, rather than inside PartNode: inside the node's own group,
-    entering one would count as hovering the node (popping its connection
-    handles) and pressing on it would start a drag. Here they only report
-    the pointer, and anything a node draws on top still wins.
-  -->
-  {#if !drawing}
-    <g class="halo-hits" aria-hidden="true" data-export-hide>
-      {#each haloedParts as part (part.id)}
-        {@const position = positions.get(part.id)}
-        {#if position}
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <path
-            class="halo-hit"
-            transform="translate({position.x}, {position.y})"
-            d={haloArcPath(HIT_RADIUS)}
-            fill="none"
-            stroke="transparent"
-            stroke-width={GROUP_HALO_HOVER.hitWidth}
-            onpointerenter={() => (hoveredHaloPartId = part.id)}
-            onpointerleave={() => {
-              if (hoveredHaloPartId === part.id) hoveredHaloPartId = null;
-            }}
-          />
-        {/if}
-      {/each}
-    </g>
   {/if}
 
   {#each parts as part (part.id)}
@@ -1059,6 +1069,9 @@
   .halo-hit {
     pointer-events: stroke;
     cursor: help;
+    /* Canvas for every gesture but hover, so it pans like the backdrop. */
+    touch-action: none;
+    user-select: none;
   }
 
   .backdrop {

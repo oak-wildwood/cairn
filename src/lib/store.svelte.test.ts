@@ -252,6 +252,51 @@ describe("hasActiveFilter", () => {
   });
 });
 
+describe("filterSnapshot / clearFilters / restoreFilters", () => {
+  function narrowEverything(): void {
+    store.setFilter("manager");
+    store.toggleActiveOnlyFilter();
+    store.setTagFilter(["shame"]);
+    store.setGroupFilter("g1");
+  }
+
+  it("clears all four filters, the group filter included", () => {
+    narrowEverything();
+    store.clearFilters();
+    expect(store.activeFilter).toBeNull();
+    expect(store.activeOnlyFilter).toBe(false);
+    expect(store.tagFilter).toEqual([]);
+    expect(store.groupFilter).toBeNull();
+    expect(store.hasActiveFilter).toBe(false);
+  });
+
+  it("puts back exactly the filters it captured", () => {
+    narrowEverything();
+    const snapshot = store.filterSnapshot();
+    store.clearFilters();
+    store.restoreFilters(snapshot);
+    expect(store.activeFilter).toBe("manager");
+    expect(store.activeOnlyFilter).toBe(true);
+    expect(store.tagFilter).toEqual(["shame"]);
+    expect(store.groupFilter).toBe("g1");
+  });
+
+  it("restores an unfiltered state as unfiltered", () => {
+    const snapshot = store.filterSnapshot();
+    narrowEverything();
+    store.restoreFilters(snapshot);
+    expect(store.hasActiveFilter).toBe(false);
+  });
+
+  it("keeps the captured tags apart from later changes", () => {
+    store.setTagFilter(["shame"]);
+    const snapshot = store.filterSnapshot();
+    store.tagFilter.push("anger");
+    store.restoreFilters(snapshot);
+    expect(store.tagFilter).toEqual(["shame"]);
+  });
+});
+
 describe("groups", () => {
   beforeEach(() => {
     store.parts = [makePart({ id: "a" }), makePart({ id: "b" })];
