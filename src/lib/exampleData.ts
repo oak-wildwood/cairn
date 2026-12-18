@@ -1,3 +1,4 @@
+import { emptyClinicianNotes } from "./clinicianNotes";
 import type { Connection, Part } from "./types";
 import { SELF_ID } from "./types";
 
@@ -51,12 +52,15 @@ export const EXAMPLE_PARTS: readonly Part[] = [
     positiveIntention:
       "If it catches the mistake first, no one else gets the chance to be disappointed in me.",
     fears: "That being seen as careless means being rejected outright.",
+    burden: "The belief that being loved has to be earned by getting it right.",
     origins: "A household where praise arrived only after a correction.",
     notes:
       "Softens noticeably when it's thanked for the effort rather than argued with.",
     status: "",
     active: true,
     color: null,
+    clinicianNotes: emptyClinicianNotes(),
+    blended: 6,
     x: null,
     y: null,
   },
@@ -72,11 +76,14 @@ export const EXAMPLE_PARTS: readonly Part[] = [
     positiveIntention:
       "If everything is anticipated, nothing can arrive that we can't handle.",
     fears: "Being caught unprepared in front of other people.",
+    burden: "",
     origins: "Long stretches as a child where no adult was tracking what came next.",
     notes: "Pulls against the part that wants rest — the two rarely agree.",
     status: "",
     active: false,
     color: null,
+    clinicianNotes: emptyClinicianNotes(),
+    blended: null,
     x: -57,
     y: -198,
   },
@@ -92,11 +99,14 @@ export const EXAMPLE_PARTS: readonly Part[] = [
     positiveIntention:
       "Puts distance between me and a feeling that seems like it would be too much.",
     fears: "That if the scrolling stopped, the grief underneath would not.",
+    burden: "",
     origins: "Arrived around the same time The Kid's memories did.",
     notes: "Shows up fastest late at night.",
     status: "",
     active: false,
     color: null,
+    clinicianNotes: emptyClinicianNotes(),
+    blended: null,
     x: 206,
     y: -153,
   },
@@ -112,12 +122,15 @@ export const EXAMPLE_PARTS: readonly Part[] = [
     positiveIntention:
       "If we've already imagined the worst, it can't land as a surprise.",
     fears: "Being blindsided.",
+    burden: "",
     origins: "Not yet clear — this part has only recently started speaking up.",
     notes:
       "Still getting to know this one — not yet clear whether it is planning ahead or putting out fires.",
     status: "emerging",
     active: true,
     color: null,
+    clinicianNotes: emptyClinicianNotes(),
+    blended: 8,
     x: 323,
     y: -14,
   },
@@ -133,12 +146,21 @@ export const EXAMPLE_PARTS: readonly Part[] = [
     positiveIntention:
       "Holds the belief that connection is worth wanting, even after it hurt.",
     fears: "Being forgotten again by someone who promised not to.",
+    burden:
+      "The belief that being left means not being worth coming back for.\nA tightness in the chest that arrives before any thought does.",
     origins: "Around six years old.",
     notes:
       "Has been witnessed once. Noticeably calmer since, and the protectors have eased.",
     status: "witnessed",
     active: false,
     color: null,
+    clinicianNotes: {
+      ...emptyClinicianNotes(),
+      perceivedAge: "About six.",
+      towardSelf: "Curious, and a little shy. Starting to trust that I come back.",
+      needs: "To know it won't be forgotten again.",
+    },
+    blended: null,
     x: -8,
     y: 207,
   },
@@ -153,11 +175,14 @@ export const EXAMPLE_PARTS: readonly Part[] = [
     trigger: "Unclear so far",
     positiveIntention: "Not yet known.",
     fears: "Not yet known.",
+    burden: "A heaviness, not yet put into words.",
     origins: "Unknown — earlier than The Kid, going by how it feels.",
     notes: "Approach slowly. The protectors get loud when this one gets close.",
     status: "unwitnessed",
     active: false,
     color: null,
+    clinicianNotes: emptyClinicianNotes(),
+    blended: null,
     x: 172,
     y: 203,
   },

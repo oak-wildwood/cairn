@@ -1,5 +1,6 @@
 <script lang="ts">
   import MapMenu from "./MapMenu.svelte";
+  import type { BlendedStyle } from "../layout";
 
   /**
    * "Save image" rather than "Export": the menu beside it also hands back a
@@ -21,6 +22,8 @@
     onRestore: (file: File) => void;
     onStartFresh: () => void;
     onStartTour: () => void;
+    blendedStyle?: BlendedStyle;
+    onBlendedStyle?: (style: BlendedStyle) => void;
     /** True while a PDF export is walking every part's selection in turn. */
     exporting?: boolean;
     /** Leaves out Save image and Export PDF, which are built around the wide
@@ -36,6 +39,8 @@
     onRestore,
     onStartFresh,
     onStartTour,
+    blendedStyle = "tide",
+    onBlendedStyle,
     exporting = false,
     hideExport = false,
   }: Props = $props();
@@ -62,7 +67,15 @@
         </button>
       </div>
     {/if}
-    <MapMenu {onBackUp} {onRestore} {onStartFresh} {onStartTour} disabled={exporting} />
+    <MapMenu
+      {onBackUp}
+      {onRestore}
+      {onStartFresh}
+      {onStartTour}
+      {blendedStyle}
+      {onBlendedStyle}
+      disabled={exporting}
+    />
   </div>
 </div>
 

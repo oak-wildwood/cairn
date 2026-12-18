@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { emptyClinicianNotes } from "../clinicianNotes";
+  import BlendedScale from "./BlendedScale.svelte";
   import { untrack } from "svelte";
   import FeelingsMultiSelect from "./FeelingsMultiSelect.svelte";
   import PartColorPicker from "./PartColorPicker.svelte";
@@ -51,6 +53,7 @@
   let status = $state(initial?.status ?? "");
   let active = $state(initial?.active ?? true);
   let color = $state<string | null>(initial?.color ?? null);
+  let blended = $state<number | null>(initial?.blended ?? null);
 
   /**
    * Suggestions for how well this part is known, not a fixed list: `status`
@@ -149,6 +152,7 @@
   let trigger = $state(initial?.trigger ?? "");
   let positiveIntention = $state(initial?.positiveIntention ?? "");
   let fears = $state(initial?.fears ?? "");
+  let burden = $state(initial?.burden ?? "");
   let origins = $state(initial?.origins ?? "");
   let notes = $state(initial?.notes ?? "");
 
@@ -180,15 +184,20 @@
       role,
       status: status.trim(),
       active,
+      blended,
       feelings,
       description: description.trim(),
       bodyLocation: bodyLocation.trim(),
       trigger: trigger.trim(),
       positiveIntention: positiveIntention.trim(),
       fears: fears.trim(),
+      burden: burden.trim(),
       origins: origins.trim(),
       notes: notes.trim(),
       color,
+      // Edited through their own wizard, not this form, so carried through
+      // untouched.
+      clinicianNotes: part?.clinicianNotes ?? emptyClinicianNotes(),
       // An existing part keeps whatever position it was dragged to; a new one
       // is null/null so `computeLayout` places it in its sector.
       x: part?.x ?? null,
@@ -244,6 +253,15 @@
           Active this week
         </label>
       </p>
+
+      <div class="field">
+        <span class="field-label">How blended</span>
+        <BlendedScale
+          value={blended}
+          onchange={(value) => (blended = value)}
+          label="How blended"
+        />
+      </div>
 
       <div class="row">
         <p class="field">
@@ -356,6 +374,20 @@
           autocomplete="off"
           {...NO_AUTOFILL}
           placeholder="What is it afraid would happen if it stopped?"
+        ></textarea>
+      </p>
+
+      <p class="field">
+        <label for="part-burden">Burden</label>
+        <!-- Taller than its neighbours: a burden is often several things at
+             once (a belief, a feeling, a sensation), written one per line. -->
+        <textarea
+          id="part-burden"
+          rows="4"
+          bind:value={burden}
+          autocomplete="off"
+          {...NO_AUTOFILL}
+          placeholder="What does it carry that isn't its own? A belief, a feeling, a sensation… (most often an exile's)"
         ></textarea>
       </p>
 

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { computeLayout } from "./layout";
 import { store } from "./store.svelte";
 import { SELF_ID } from "./types";
+import { emptyClinicianNotes } from "./clinicianNotes";
 import { makeGroup, makePart } from "./testParts";
 
 /**
@@ -375,6 +376,41 @@ describe("toggleActive", () => {
     expect(store.parts.find((part) => part.id === "a")?.active).toBe(true);
     expect(store.parts.find((part) => part.id === "b")?.active).toBe(false);
     expect(store.showingExample).toBe(false);
+  });
+});
+
+describe("setClinicianNotes", () => {
+  it("saves trimmed answers to only the targeted part", () => {
+    store.parts = [makePart({ id: "a" }), makePart({ id: "b" })];
+    store.showingExample = true;
+    store.setClinicianNotes("a", { ...emptyClinicianNotes(), needs: "  rest  " });
+    expect(store.parts[0].clinicianNotes).toEqual({ ...emptyClinicianNotes(), needs: "rest" });
+    expect(store.parts[1].clinicianNotes).toEqual(emptyClinicianNotes());
+    expect(store.showingExample).toBe(false);
+  });
+});
+
+describe("setBlended", () => {
+  beforeEach(() => {
+    store.parts = [makePart({ id: "a" }), makePart({ id: "b", blended: 3 })];
+    store.showingExample = true;
+  });
+
+  it("rates only the targeted part", () => {
+    store.setBlended("a", 7);
+    expect(store.parts.map((part) => part.blended)).toEqual([7, 3]);
+    expect(store.showingExample).toBe(false);
+  });
+
+  it("clears a rating with null", () => {
+    store.setBlended("b", null);
+    expect(store.parts.map((part) => part.blended)).toEqual([null, null]);
+  });
+
+  it.each([0, 11, 2.5])("ignores %s, which is off the scale", (value) => {
+    store.setBlended("b", value);
+    expect(store.parts.map((part) => part.blended)).toEqual([null, 3]);
+    expect(store.showingExample).toBe(true);
   });
 });
 

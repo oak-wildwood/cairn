@@ -1,3 +1,4 @@
+import { emptyClinicianNotes } from "./clinicianNotes";
 import type { Part, PartGroup } from "./types";
 
 /**
@@ -16,11 +17,14 @@ export function makePart(overrides: Partial<Part> = {}): Part {
     trigger: "",
     positiveIntention: "",
     fears: "",
+    burden: "",
     origins: "",
     notes: "",
     status: "",
     active: false,
     color: null,
+    clinicianNotes: emptyClinicianNotes(),
+    blended: null,
     x: null,
     y: null,
     ...overrides,

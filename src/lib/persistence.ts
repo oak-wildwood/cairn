@@ -1,8 +1,10 @@
-import { connectionEdgeKey } from "./layout";
+import { readClinicianNotes } from "./clinicianNotes";
+import { connectionEdgeKey, isBlendedRating } from "./layout";
 import { isPartColor } from "./partColor";
 import { GROUP_COLORS } from "./theme";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
 import type {
+  ClinicianNotes,
   Connection,
   GroupColor,
   Part,
@@ -63,30 +65,58 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
     isString(part.trigger) &&
     isString(part.positiveIntention) &&
     isString(part.fears) &&
+    // Absent on every part saved before the field existed; see `StoredPart`.
+    (part.burden === undefined || isString(part.burden)) &&
     isString(part.origins) &&
     isString(part.notes) &&
     isString(part.status) &&
+    // Absent on parts saved before it existed; see `StoredPart`.
+    readClinicianNotes(part.clinicianNotes) !== null &&
     (part.x === null || typeof part.x === "number") &&
     (part.y === null || typeof part.y === "number") &&
     // Absent on every part saved before personal colours existed; filled in
-    // as null by `withPartColors`. Present, it must be a real colour.
+    // as null by `withPartDefaults`. Present, it must be a real colour.
     (part.color === undefined || part.color === null || isPartColor(part.color))
   );
 }
 
 /**
- * A part as it may sit in storage: `color` arrived after schema 2 and is
- * optional there, for the same reason `ownerName` is (see `types.ts`).
+ * A `Part` as it may sit in storage. Fields added after schema 2 arrived
+ * without a version bump, so a part saved before one of them simply lacks
+ * it. That is not a blob an older build would misread — the same reasoning
+ * as `ownerName` in `types.ts` — so each is filled in on the way in
+ * (`withPartDefaults`) rather than stranding real maps behind a migration:
+ *
+ * - `burden`: absent reads as "nothing recorded yet", "".
+ * - `blended`: absent reads as "not rated", null.
+ * - `clinicianNotes`: absent, or missing single answers (as one saved by
+ *   hand may be), reads as "not answered yet" for each missing answer.
+ * - `color`: absent reads as "keep the role's colour", null; a valid one is
+ *   lowercased, the shape the picker and the swatches use.
  */
-type StoredPart = Omit<Part, "color"> & { color?: string | null };
+type StoredPart = Omit<Part, "burden" | "blended" | "clinicianNotes" | "color"> & {
+  burden?: string;
+  blended?: number | null;
+  clinicianNotes?: unknown;
+  color?: string | null;
+};
 
-/** A stored map, whose parts may predate `color`. */
+/** A `PersistedState` whose parts may predate the fields above. */
 type StoredState = Omit<PersistedState, "parts"> & { parts: StoredPart[] };
+
+/** Absent, null, or a whole number on the scale. Anything else is corrupt. */
+function hasValidBlended(part: Record<string, unknown>): boolean {
+  return part.blended === undefined || part.blended === null || isBlendedRating(part.blended);
+}
 
 function isPart(value: unknown): value is StoredPart {
   if (typeof value !== "object" || value === null) return false;
   const part = value as Record<string, unknown>;
-  return isPartShapeWithoutActive(part) && typeof part.active === "boolean";
+  return (
+    isPartShapeWithoutActive(part) &&
+    typeof part.active === "boolean" &&
+    hasValidBlended(part)
+  );
 }
 
 /** Schema 1's `Part`, from before `status` split into `status` + `active`. */
@@ -94,7 +124,8 @@ type LegacyPart = Omit<StoredPart, "active">;
 
 function isLegacyPart(value: unknown): value is LegacyPart {
   if (typeof value !== "object" || value === null) return false;
-  return isPartShapeWithoutActive(value as Record<string, unknown>);
+  const part = value as Record<string, unknown>;
+  return isPartShapeWithoutActive(part) && hasValidBlended(part);
 }
 
 function isConnection(value: unknown): value is Connection {
@@ -207,6 +238,24 @@ function migrateState(state: LegacyPersistedState): StoredState {
 }
 
 /**
+ * Fill in each field a part saved before it existed lacks; see `StoredPart`.
+ * `isPartShapeWithoutActive` has already checked that every part's notes
+ * read, so the cast on them drops a null this can't receive.
+ */
+function withPartDefaults(state: StoredState): PersistedState {
+  return {
+    ...state,
+    parts: state.parts.map((part) => ({
+      ...part,
+      burden: part.burden ?? "",
+      blended: part.blended ?? null,
+      clinicianNotes: readClinicianNotes(part.clinicianNotes) as ClinicianNotes,
+      color: part.color ? part.color.toLowerCase() : null,
+    })),
+  };
+}
+
+/**
  * Drop connections whose endpoints no longer exist. The app maintains this
  * itself — deleting a part cascades — but a blob edited by hand, or written by
  * an older build, can still name a part that isn't there, and a dangling
@@ -275,21 +324,6 @@ function withNormalizedFeelings(state: PersistedState): PersistedState {
 }
 
 /**
- * Give every part a `color`: null where it was saved before the field
- * existed, and lowercase otherwise, so "#F08A7E" and "#f08a7e" are one
- * colour to the swatch picker.
- */
-function withPartColors(state: StoredState): PersistedState {
-  return {
-    ...state,
-    parts: state.parts.map((part) => ({
-      ...part,
-      color: part.color ? part.color.toLowerCase() : null,
-    })),
-  };
-}
-
-/**
  * Parse a map out of JSON text, or null when it isn't one.
  *
  * A file the user picked off disk is exactly as untrusted as a hand-edited
@@ -315,13 +349,13 @@ export function parseMap(text: string): PersistedState | null {
 function readPersistedState(parsed: unknown): PersistedState | null {
   if (isPersistedState(parsed)) {
     return withResolvableGroups(
-      withNormalizedFeelings(withResolvableConnections(withPartColors(parsed))),
+      withNormalizedFeelings(withResolvableConnections(withPartDefaults(parsed))),
     );
   }
   if (isLegacyPersistedState(parsed)) {
     return withResolvableGroups(
       withNormalizedFeelings(
-        withResolvableConnections(withPartColors(migrateState(parsed))),
+        withResolvableConnections(withPartDefaults(migrateState(parsed))),
       ),
     );
   }

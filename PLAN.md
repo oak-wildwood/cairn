@@ -108,6 +108,10 @@ export interface Part {
   trigger: string;
   positiveIntention: string;
   fears: string;
+  burden: string;           // multi-line: what the part carries that isn't its
+                             // own (beliefs, feelings, sensations). Mostly for
+                             // exiles, not role-locked. Added without a schema
+                             // bump: a part saved before it loads with ""
   origins: string;
   notes: string;
   status: string;           // free text, e.g. "emerging", "witnessed", "unwitnessed" —
@@ -133,6 +137,17 @@ export interface Part {
                              // the legend's "Role colours" switch (view state, not
                              // saved) puts the role coding back for the whole map.
                              // Optional in storage: older parts load as null.
+  clinicianNotes: ClinicianNotes; // "get to know this part" answers, edited
+                             // through a one-question-at-a-time wizard rather
+                             // than the modal: perceivedAge, ageWhenStarted,
+                             // towardSelf, ratherDo, needs, appearance (all free
+                             // text, "" = not answered). Questions live in
+                             // clinicianNotes.ts. No schema bump: absent or
+                             // partial notes load as empty answers
+  blended: number | null;   // how blended, 1 (Self present) to 10 (fully
+                             // blended); null = not rated. Separate from `active`
+                             // (showed up at all vs. how strongly). Added without
+                             // a schema bump: a part saved before it loads as null
   x: number | null;         // manual override; null = use computed layout position
   y: number | null;
 }

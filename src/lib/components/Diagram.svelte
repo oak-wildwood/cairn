@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BlendedStyle } from "../layout";
   import {
     computeLayout,
     computeViewBox,
@@ -83,6 +84,8 @@
     editable?: boolean;
     /** Draw every part in its role's colour, ignoring colours of their own. */
     roleColors?: boolean;
+    /** How blended ratings are drawn on the parts. */
+    blendedStyle?: BlendedStyle;
     /**
      * The live `<svg>`, bound out so the toolbar can render it to a PNG.
      * Exposed rather than exporting from in here: this component owns the
@@ -114,6 +117,7 @@
     highlightGroupId = null,
     editable = true,
     roleColors = false,
+    blendedStyle = "tide",
     element = $bindable(null),
   }: Props = $props();
 
@@ -962,6 +966,7 @@
           drawing={drawing !== null}
           {editable}
           {roleColors}
+          {blendedStyle}
           onconnectstart={startConnection}
           {onselect}
           {onmove}

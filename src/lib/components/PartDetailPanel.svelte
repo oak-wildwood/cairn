@@ -4,12 +4,14 @@
   import { cubicOut } from "svelte/easing";
   import { fade, type TransitionConfig } from "svelte/transition";
   import FeelingsMultiSelect from "./FeelingsMultiSelect.svelte";
+  import { answeredCount, answeredQuestions, CLINICIAN_QUESTIONS } from "../clinicianNotes";
   import { feelingCounts } from "../feelings";
   import { partCaption } from "../layout";
   import { reducedMotion, sheet } from "../phone.svelte";
   import type { Snippet } from "svelte";
   import { ACTIVE_TOGGLE, GROUP_COLORS, ROLES } from "../theme";
   import ActiveBadge from "./ActiveBadge.svelte";
+  import BlendedScale from "./BlendedScale.svelte";
   import { SELF_ID } from "../types";
   import type { Connection, EndpointId, Part, PartGroup } from "../types";
 
@@ -27,6 +29,10 @@
     onfeelings: (id: string, feelings: string[]) => void;
     /** Flips whether this part is active this week, bypassing the edit modal. */
     ontoggleactive: (id: string) => void;
+    /** Opens the "get to know this part" wizard. */
+    oncliniciannotes?: (id: string) => void;
+    /** Rates how blended this part is (null clears), bypassing the edit modal. */
+    onblended?: (id: string, blended: number | null) => void;
     /** The groups this part belongs to, in the map's group order. */
     memberOf?: readonly PartGroup[];
     /** Start a new group with this part already in it. */
@@ -49,12 +55,17 @@
     ondelete,
     onfeelings,
     ontoggleactive,
+    oncliniciannotes,
+    onblended,
     memberOf = [],
     onnewgroup,
     oneditgroup,
     brand,
     roleColors = false,
   }: Props = $props();
+
+  const clinicianAnswers = $derived(answeredQuestions(part.clinicianNotes));
+  const clinicianProgress = $derived(answeredCount(part.clinicianNotes));
 
   /** The same colour the part is drawn in on the map. */
   const accent = $derived(nodeAccent(part, roleColors).accent);
@@ -77,6 +88,7 @@
     { label: "Trigger", value: part.trigger },
     { label: "Positive intention", value: part.positiveIntention },
     { label: "Fears", value: part.fears },
+    { label: "Burden", value: part.burden },
     { label: "Origins", value: part.origins },
     { label: "Notes", value: part.notes },
   ]);
@@ -434,6 +446,16 @@
         </div>
       {/if}
 
+      <section class="blended">
+        <h3 class="section-title">How blended</h3>
+        <BlendedScale
+          value={part.blended}
+          {accent}
+          label="How blended is {part.name}"
+          onchange={(value) => onblended?.(part.id, value)}
+        />
+      </section>
+
       <dl class="fields" data-tour="detail-fields">
         {#each fields as field (field.label)}
           <dt>{field.label}</dt>
@@ -442,6 +464,37 @@
           </dd>
         {/each}
       </dl>
+
+      <section class="relations clinician">
+        <h3 class="section-title">Clinician notes</h3>
+        {#if clinicianAnswers.length > 0}
+          <dl class="fields">
+            {#each clinicianAnswers as item (item.label)}
+              <dt>{item.label}</dt>
+              <dd>{item.answer}</dd>
+            {/each}
+          </dl>
+        {:else}
+          <p class="empty">Not started yet.</p>
+        {/if}
+        <!-- data-export-hide: a live control, same as the close button. Only
+             offered where something can open the wizard. -->
+        {#if oncliniciannotes}
+          <button
+            type="button"
+            class="edit-feelings cta wizard-start"
+            style:color={accent}
+            data-export-hide
+            onclick={() => oncliniciannotes(part.id)}
+          >
+            {clinicianProgress === 0
+              ? "Get to know this part"
+              : clinicianProgress < CLINICIAN_QUESTIONS.length
+                ? `Continue (${clinicianProgress} of ${CLINICIAN_QUESTIONS.length} answered)`
+                : "Review answers"}
+          </button>
+        {/if}
+      </section>
 
       <section class="relations groups">
         <h3 class="section-title">Groups</h3>
@@ -772,6 +825,10 @@
     opacity: 0.8;
   }
 
+  .blended {
+    margin-bottom: 1.25rem;
+  }
+
   .fields {
     margin: 0;
   }
@@ -785,10 +842,13 @@
     text-transform: uppercase;
   }
 
+  /* pre-line keeps the line breaks someone typed into a multi-line field
+     (a burden is often written one item per line) while still wrapping. */
   .fields dd {
     margin: 0 0 1.125rem;
     font-size: 14px;
     line-height: 1.5;
+    white-space: pre-line;
   }
 
   .fields dd:last-child {
@@ -817,6 +877,14 @@
   .relations p {
     margin: 0;
     font-size: 14px;
+  }
+
+  .clinician {
+    margin-bottom: 1.25rem;
+  }
+
+  .wizard-start {
+    margin-top: 0.75rem;
   }
 
   .group-row {

@@ -74,7 +74,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "fields",
     title: "Everything about a part",
-    body: "Body location, trigger, positive intention, fears, origins, notes — a part's whole worksheet lives here, filled in as you learn it.",
+    body: "Body location, trigger, positive intention, fears, burden, origins, notes — a part's whole worksheet lives here, filled in as you learn it.",
     target: "detail-fields",
     placement: "left",
     requiresPart: true,

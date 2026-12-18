@@ -48,7 +48,7 @@ export interface Point {
 /**
  * The field list is taken from IFS practitioner worksheets rather than invented:
  * name, role, description, feelings, body location, trigger, positive intention,
- * fears, origins, notes.
+ * fears, origins, notes. `burden` was added later, alongside fears.
  */
 export interface Part {
   id: string;
@@ -61,6 +61,15 @@ export interface Part {
   trigger: string;
   positiveIntention: string;
   fears: string;
+  /**
+   * What the part carries that isn't its own: beliefs, emotions or
+   * sensations it took on, often from a painful experience ("I'm too much",
+   * a weight in the chest). Multi-line free text. Most often filled in for
+   * exiles, but not role-locked: protectors carry burdens too. Separate from
+   * `origins`, which is when and how the part formed rather than what it
+   * holds.
+   */
+  burden: string;
   origins: string;
   notes: string;
   /**
@@ -89,9 +98,47 @@ export interface Part {
    * switch puts the role coding back for the whole map at once.
    */
   color: string | null;
+  /**
+   * Answers to the "get to know this part" questions, filled in through a
+   * step-by-step wizard. See `clinicianNotes.ts` for the questions.
+   */
+  clinicianNotes: ClinicianNotes;
+  /**
+   * How blended the part is: how far it has taken over, from 1 (barely —
+   * Self is clearly present alongside it) to 10 (fully blended — the part is
+   * running the show), or null when it hasn't been rated. A whole number in
+   * `BLENDED_MIN`–`BLENDED_MAX` (see `layout.ts`).
+   *
+   * Kept separate from `active` on purpose, as `active` was split from
+   * `status`: `active` is whether the part showed up this week at all, this
+   * is how strongly. A part can be active and only lightly blended, and the
+   * yes/no flag is still the quick thing to tick on the map.
+   */
+  blended: number | null;
   /** Manual drag override; null means "use the computed layout position". */
   x: number | null;
   y: number | null;
+}
+
+/**
+ * What a practitioner would ask a part beyond the worksheet fields. Every
+ * answer is free text, and "" means not answered yet. Kept as one object
+ * rather than six more top-level `Part` fields so the worksheet and the
+ * guided questions stay visibly separate, in the model as in the UI.
+ */
+export interface ClinicianNotes {
+  /** How old the part thinks it is. */
+  perceivedAge: string;
+  /** How old the person was when the part took on its job. */
+  ageWhenStarted: string;
+  /** How it feels toward Self. */
+  towardSelf: string;
+  /** What it would rather do if it didn't have to protect. */
+  ratherDo: string;
+  /** What it needs. */
+  needs: string;
+  /** What it looks like. */
+  appearance: string;
 }
 
 /**
