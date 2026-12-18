@@ -1,4 +1,4 @@
-import { connectionEdgeKey } from "./layout";
+import { connectionEdgeKey, isBlendedRating } from "./layout";
 import { GROUP_COLORS } from "./theme";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
 import type {
@@ -73,21 +73,36 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
 }
 
 /**
- * A `Part` as it may sit in storage: `burden` arrived after schema 2 without
- * a version bump, so a part saved before it has none. That is not a blob an
- * older build would misread — the same reasoning as `ownerName` in
- * `types.ts` — so it is read as "nothing recorded yet" (`withBurdens`)
- * rather than stranding real maps behind a migration.
+ * A `Part` as it may sit in storage. Fields added after schema 2 arrived
+ * without a version bump, so a part saved before one of them simply lacks
+ * it. That is not a blob an older build would misread — the same reasoning
+ * as `ownerName` in `types.ts` — so each is filled in on the way in
+ * (`withPartDefaults`) rather than stranding real maps behind a migration:
+ *
+ * - `burden`: absent reads as "nothing recorded yet", "".
+ * - `blended`: absent reads as "not rated", null.
  */
-type StoredPart = Omit<Part, "burden"> & { burden?: string };
+type StoredPart = Omit<Part, "burden" | "blended"> & {
+  burden?: string;
+  blended?: number | null;
+};
 
-/** A `PersistedState` whose parts may predate `burden`. */
+/** A `PersistedState` whose parts may predate the fields above. */
 type StoredState = Omit<PersistedState, "parts"> & { parts: StoredPart[] };
+
+/** Absent, null, or a whole number on the scale. Anything else is corrupt. */
+function hasValidBlended(part: Record<string, unknown>): boolean {
+  return part.blended === undefined || part.blended === null || isBlendedRating(part.blended);
+}
 
 function isPart(value: unknown): value is StoredPart {
   if (typeof value !== "object" || value === null) return false;
   const part = value as Record<string, unknown>;
-  return isPartShapeWithoutActive(part) && typeof part.active === "boolean";
+  return (
+    isPartShapeWithoutActive(part) &&
+    typeof part.active === "boolean" &&
+    hasValidBlended(part)
+  );
 }
 
 /** Schema 1's `Part`, from before `status` split into `status` + `active`. */
@@ -95,7 +110,8 @@ type LegacyPart = Omit<StoredPart, "active">;
 
 function isLegacyPart(value: unknown): value is LegacyPart {
   if (typeof value !== "object" || value === null) return false;
-  return isPartShapeWithoutActive(value as Record<string, unknown>);
+  const part = value as Record<string, unknown>;
+  return isPartShapeWithoutActive(part) && hasValidBlended(part);
 }
 
 function isConnection(value: unknown): value is Connection {
@@ -207,11 +223,15 @@ function migrateState(state: LegacyPersistedState): StoredState {
   };
 }
 
-/** Give every part saved before `burden` existed an empty one. */
-function withBurdens(state: StoredState): PersistedState {
+/** Fill in each field a part saved before it existed lacks; see `StoredPart`. */
+function withPartDefaults(state: StoredState): PersistedState {
   return {
     ...state,
-    parts: state.parts.map((part) => ({ ...part, burden: part.burden ?? "" })),
+    parts: state.parts.map((part) => ({
+      ...part,
+      burden: part.burden ?? "",
+      blended: part.blended ?? null,
+    })),
   };
 }
 
@@ -309,13 +329,13 @@ export function parseMap(text: string): PersistedState | null {
 function readPersistedState(parsed: unknown): PersistedState | null {
   if (isPersistedState(parsed)) {
     return withResolvableGroups(
-      withNormalizedFeelings(withResolvableConnections(withBurdens(parsed))),
+      withNormalizedFeelings(withResolvableConnections(withPartDefaults(parsed))),
     );
   }
   if (isLegacyPersistedState(parsed)) {
     return withResolvableGroups(
       withNormalizedFeelings(
-        withResolvableConnections(withBurdens(migrateState(parsed))),
+        withResolvableConnections(withPartDefaults(migrateState(parsed))),
       ),
     );
   }

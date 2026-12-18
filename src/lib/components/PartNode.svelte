@@ -1,15 +1,21 @@
 <script lang="ts">
   import {
+    blendedLabel,
+    constellationDots,
     groupRings,
     haloArcPath,
     haloEmphasis,
     nodeStrokeDashArray,
     partCaption,
     polarToPoint,
+    tidePath,
     wrapLabel,
   } from "../layout";
+  import type { BlendedStyle } from "../layout";
   import {
     ACTIVE_TOGGLE,
+    BLENDED_CONSTELLATION,
+    BLENDED_TIDE,
     GROUP_COLORS,
     HANDLE,
     isLowDefinition,
@@ -37,6 +43,8 @@
     /** False on a phone: the node can't be dragged and has no connection
      * handles. Tapping it and its active badge still work. */
     editable?: boolean;
+    /** How the blended rating is drawn, if the part has one. */
+    blendedStyle?: BlendedStyle;
     /** The groups this part belongs to, in the map's group order. */
     memberOf?: readonly PartGroup[];
     /** A group that must get a ring even past the cap (the legend's filter). */
@@ -62,6 +70,7 @@
     dropTarget,
     drawing,
     editable = true,
+    blendedStyle = "tide",
   }: Props = $props();
 
   let hovered = $state(false);
@@ -250,6 +259,7 @@
     return Math.max(NODE.minLabelSize, Math.min(NODE.labelSize, fitted));
   });
   const meta = $derived(partCaption(part).toUpperCase());
+  const blended = $derived(blendedLabel(part.blended));
   const rings = $derived(
     groupRings(part.id, memberOf, pinnedGroupId).map((ring) => ({
       ...ring,
@@ -259,6 +269,7 @@
   const ariaLabel = $derived(
     [
       `${part.name}, ${partCaption(part)}`.replaceAll(" · ", ", "),
+      ...(blended === null ? [] : [`blended ${blended}`]),
       ...memberOf.map((group) => `in group ${group.name}`),
     ].join(", "),
   );
@@ -344,6 +355,18 @@
     filter={lowDefinition ? undefined : "url(#glow)"}
   />
 
+  {#if part.blended !== null && blendedStyle === "tide"}
+    <!-- Under the name, so the label reads over the water. Hidden from
+         assistive technology: the rating is in the node's own label. -->
+    <path
+      class="blended-tide"
+      d={tidePath(part.blended, NODE.radius - BLENDED_TIDE.inset)}
+      fill={tokens.accent}
+      opacity={BLENDED_TIDE.opacity}
+      aria-hidden="true"
+    />
+  {/if}
+
   {#each lines as line, index (index)}
     <text
       y={firstLineY + index * NODE.lineHeight}
@@ -391,6 +414,21 @@
           stroke={tokens.nodeFill}
           stroke-width="1.5"
           onpointerdown={handleConnectStart}
+        />
+      {/each}
+    </g>
+  {/if}
+
+  {#if part.blended !== null && blendedStyle === "constellation"}
+    <g class="blended-constellation" aria-hidden="true">
+      {#each constellationDots(part.blended, BLENDED_CONSTELLATION.ringRadius, BLENDED_CONSTELLATION.fromDeg, BLENDED_CONSTELLATION.spanDeg) as dot, index (index)}
+        <circle
+          class:lit={dot.lit}
+          cx={dot.x}
+          cy={dot.y}
+          r={dot.lit ? BLENDED_CONSTELLATION.litRadius : BLENDED_CONSTELLATION.unlitRadius}
+          fill={dot.lit ? BLENDED_CONSTELLATION.litColor : tokens.accent}
+          opacity={dot.lit ? 1 : BLENDED_CONSTELLATION.unlitOpacity}
         />
       {/each}
     </g>
@@ -465,6 +503,11 @@
 
   .active-toggle {
     cursor: pointer;
+  }
+
+  .blended-tide,
+  .blended-constellation {
+    pointer-events: none;
   }
 
   .active-toggle circle:not(.hit-area) {

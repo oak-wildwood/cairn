@@ -9,6 +9,7 @@
   import type { Snippet } from "svelte";
   import { ACTIVE_TOGGLE, GROUP_COLORS, ROLES } from "../theme";
   import ActiveBadge from "./ActiveBadge.svelte";
+  import BlendedScale from "./BlendedScale.svelte";
   import { SELF_ID } from "../types";
   import type { Connection, EndpointId, Part, PartGroup } from "../types";
 
@@ -26,6 +27,8 @@
     onfeelings: (id: string, feelings: string[]) => void;
     /** Flips whether this part is active this week, bypassing the edit modal. */
     ontoggleactive: (id: string) => void;
+    /** Rates how blended this part is (null clears), bypassing the edit modal. */
+    onblended?: (id: string, blended: number | null) => void;
     /** The groups this part belongs to, in the map's group order. */
     memberOf?: readonly PartGroup[];
     /** Start a new group with this part already in it. */
@@ -46,6 +49,7 @@
     ondelete,
     onfeelings,
     ontoggleactive,
+    onblended,
     memberOf = [],
     onnewgroup,
     oneditgroup,
@@ -430,6 +434,16 @@
         </div>
       {/if}
 
+      <section class="blended">
+        <h3 class="section-title">How blended</h3>
+        <BlendedScale
+          value={part.blended}
+          {accent}
+          label="How blended is {part.name}"
+          onchange={(value) => onblended?.(part.id, value)}
+        />
+      </section>
+
       <dl class="fields" data-tour="detail-fields">
         {#each fields as field (field.label)}
           <dt>{field.label}</dt>
@@ -766,6 +780,10 @@
 
   .edit-feelings.cta:hover {
     opacity: 0.8;
+  }
+
+  .blended {
+    margin-bottom: 1.25rem;
   }
 
   .fields {

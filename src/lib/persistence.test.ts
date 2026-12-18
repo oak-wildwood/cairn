@@ -216,6 +216,33 @@ describe("parseMap", () => {
     });
   });
 
+  describe("blended", () => {
+    it("reads a part saved before blended existed as not rated", () => {
+      const { blended: _blended, ...withoutBlended } = makePart({ id: "a" });
+      const result = parseMap(JSON.stringify(emptyState({ parts: [withoutBlended as never] })));
+      expect(result?.parts[0].blended).toBeNull();
+    });
+
+    it.each([1, 10, null])("keeps a blended rating of %s", (blended) => {
+      const state = emptyState({ parts: [makePart({ id: "a", blended })] });
+      expect(parseMap(JSON.stringify(state))?.parts[0].blended).toBe(blended);
+    });
+
+    it.each([0, 11, 2.5, "5", true])("rejects a blended rating of %s", (blended) => {
+      const state = emptyState({ parts: [{ ...makePart(), blended: blended as never }] });
+      expect(parseMap(JSON.stringify(state))).toBeNull();
+    });
+
+    it("leaves a migrated schema-1 part unrated, and checks one that has a rating", () => {
+      const { blended: _blended, ...legacy } = makeLegacyPart({ id: "a" });
+      const load = (part: object) =>
+        parseMap(JSON.stringify({ schemaVersion: 1, parts: [part], connections: [] }));
+      expect(load(legacy)?.parts[0].blended).toBeNull();
+      expect(load({ ...legacy, blended: 4 })?.parts[0].blended).toBe(4);
+      expect(load({ ...legacy, blended: 40 })).toBeNull();
+    });
+  });
+
   describe("burden", () => {
     it("reads a part saved before burden existed as having none recorded", () => {
       const { burden: _burden, ...withoutBurden } = makePart({ id: "a" });

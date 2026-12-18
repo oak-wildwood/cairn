@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { BLENDED_STYLES } from "../layout";
+  import type { BlendedStyle } from "../layout";
   import { clampPopoverLeft } from "../touchGeometry";
   /**
    * The map-file actions — back up, restore, start fresh — folded behind one
@@ -25,6 +27,9 @@
      * done here.
      */
     onStartTour: () => void;
+    /** How blended ratings are drawn on the map, and a way to change it. */
+    blendedStyle?: BlendedStyle;
+    onBlendedStyle?: (style: BlendedStyle) => void;
     disabled?: boolean;
   }
 
@@ -33,8 +38,15 @@
     onRestore,
     onStartFresh,
     onStartTour,
+    blendedStyle = "tide",
+    onBlendedStyle,
     disabled = false,
   }: Props = $props();
+
+  const STYLE_LABELS: Readonly<Record<BlendedStyle, string>> = {
+    tide: "Tide",
+    constellation: "Constellation",
+  };
 
   let open = $state(false);
   let trigger = $state<HTMLButtonElement | null>(null);
@@ -147,6 +159,26 @@
       }}>
         Take a tour
       </button>
+
+      <hr class="separator" />
+
+      <p class="group-label" id="blended-style-label">Show blended as</p>
+      <div role="group" aria-labelledby="blended-style-label">
+        {#each BLENDED_STYLES as style (style)}
+          <!-- Stays open on a pick, so the change can be seen on the map
+               behind the menu and undone with a second click. -->
+          <button
+            class="item choice"
+            type="button"
+            role="menuitemradio"
+            aria-checked={blendedStyle === style}
+            onclick={() => onBlendedStyle?.(style)}
+          >
+            <span class="tick" aria-hidden="true">{blendedStyle === style ? "✓" : ""}</span>
+            {STYLE_LABELS[style]}
+          </button>
+        {/each}
+      </div>
 
       <hr class="separator" />
 
@@ -276,6 +308,32 @@
   .item:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
+  }
+
+  .group-label {
+    margin: 0.25rem 0.625rem 0.125rem;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .choice[aria-checked="true"] {
+    color: var(--text-primary);
+  }
+
+  .tick {
+    width: 0.875rem;
+    text-align: center;
   }
 
   .separator {

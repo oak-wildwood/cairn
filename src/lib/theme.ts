@@ -311,6 +311,43 @@ export const ACTIVE_TOGGLE = {
   checkStrokeWidth: 1.4,
 } as const;
 
+/**
+ * DERIVED: no equivalent in the source design. The "how blended" rating, in
+ * the two ways a person can choose to see it on the map (`BlendedStyle`).
+ *
+ * Tide, the default: the part's circle fills with its own colour from the
+ * bottom up as it blends, as if the part were flooding the space Self would
+ * hold. It tints the node's fill, under the name, so the opacity keeps the
+ * label readable at 10 and the role's own fill visible above the water line.
+ * The inset keeps the water inside the stroke rather than thickening it.
+ *
+ * Constellation: ten small dots along the inside bottom of the circle, the
+ * rating lighting that many. The one way the exact number can be counted off
+ * a printed map. Lit dots are the star-field white (`STAR_COLOR`), so they
+ * read as small stars against the node; unlit ones are faint
+ * role colour, so all ten always show where the scale ends. The arc stays
+ * below the label's two lines and clear of the active badge.
+ *
+ * Both are absent while a part is unrated, since an empty tide or ten unlit
+ * dots would read as a rating.
+ */
+export const BLENDED_TIDE = {
+  inset: 0.9,
+  opacity: 0.42,
+} as const;
+
+export const BLENDED_CONSTELLATION = {
+  /** Inside enough that the right-most dot clears the active badge at 135°. */
+  ringRadius: 32,
+  /** Bearing of the first (left-most) dot; the rest run clockwise-back to the right. */
+  fromDeg: 230,
+  spanDeg: 100,
+  litRadius: 2.1,
+  unlitRadius: 1.6,
+  litColor: STAR_COLOR,
+  unlitOpacity: 0.35,
+} as const;
+
 /* -------------------------------------------------------------------------- */
 /* Connections                                                                 */
 /* -------------------------------------------------------------------------- */

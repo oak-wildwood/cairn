@@ -132,6 +132,10 @@ export interface Part {
                              // months. Split out from `status` (schemaVersion 2)
                              // because the two are orthogonal and a single free-text
                              // field couldn't express "active and witnessed" at once
+  blended: number | null;   // how blended, 1 (Self present) to 10 (fully
+                             // blended); null = not rated. Separate from `active`
+                             // (showed up at all vs. how strongly). Added without
+                             // a schema bump: a part saved before it loads as null
   x: number | null;         // manual override; null = use computed layout position
   y: number | null;
 }
