@@ -101,6 +101,36 @@ describe("parseMap", () => {
     expect(result?.connections.map((c) => c.id)).toEqual(["c1", "c3"]);
   });
 
+  it("reads a part saved before personal colours as having none", () => {
+    const { color: _color, ...older } = makePart({ id: "a" });
+    const parsed = parseMap(JSON.stringify({ ...emptyState(), parts: [older] }));
+    expect(parsed?.parts[0].color).toBeNull();
+    expect(parsed?.parts[0].id).toBe("a");
+  });
+
+  it("keeps a part's colour, lowercased", () => {
+    const parsed = parseMap(
+      JSON.stringify(emptyState({ parts: [makePart({ id: "a", color: "#5CC8B0" })] })),
+    );
+    expect(parsed?.parts[0].color).toBe("#5cc8b0");
+  });
+
+  it("rejects a part whose colour isn't a colour", () => {
+    for (const color of ["teal", "#5cc8b", 5]) {
+      const blob = { ...emptyState(), parts: [{ ...makePart({ id: "a" }), color }] };
+      expect(parseMap(JSON.stringify(blob))).toBeNull();
+    }
+  });
+
+  it("gives a migrated schema-1 part no colour", () => {
+    const { color: _color, ...legacy } = makeLegacyPart({ id: "a" });
+    const parsed = parseMap(
+      JSON.stringify({ schemaVersion: 1, parts: [legacy], connections: [] }),
+    );
+    expect(parsed?.parts[0].color).toBeNull();
+    expect(parsed?.parts[0].active).toBe(false);
+  });
+
   it("rejects a future schemaVersion", () => {
     const state = { ...emptyState(), schemaVersion: 3 as never };
     expect(parseMap(JSON.stringify(state))).toBeNull();

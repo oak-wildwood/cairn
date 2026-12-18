@@ -101,6 +101,15 @@ protector/exile bond drawn one-way is a half-drawn bond however it was first dra
 - **A connection endpoint may be the literal `"self"`, which is not a `Part.id`.**
   Anything that resolves endpoints by looking them up in the parts list gets
   `undefined` for Self. Self is never `unknown` and never carries a `PartRole`.
+- **A personal colour borrows the role accent's channel, on purpose, and only
+  where the person asked.** A part with `color` set is drawn in that colour instead
+  of its role's, so on that node colour no longer says the role. That is the
+  trade the person chose; the role stays readable from the caption and the
+  sector, and the legend's "Role colours" switch restores role colouring for the
+  whole map. Everything else keeps the role: sector washes, connectors, and any
+  part without a colour. `partColor.ts`'s `nodeAccent` is the one place that
+  decides which colour a node gets, so route new uses through it rather than
+  reading `ROLES[part.role].accent` directly.
 - **The blended tide tints the node's fill on purpose.** A rated part's circle fills
   with its accent from the bottom up (`tidePath`, `BLENDED_TIDE`), drawn under the
   label at partial opacity so the role's own fill still shows above the water

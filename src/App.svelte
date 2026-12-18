@@ -491,6 +491,7 @@
           groupFilter={store.groupFilter}
           highlightGroupId={legendHighlightGroupId}
           editable={!phone.matches}
+          roleColors={store.showRoleColors}
           {blendedStyle}
         />
         {#if fileNotice}
@@ -508,6 +509,7 @@
           part={selected}
           connections={store.connectionsFor(selected.id)}
           parts={store.parts}
+          roleColors={store.showRoleColors}
           onclose={() => store.clearSelection()}
           onedit={(id) => store.startEditing(id)}
           ondelete={(id) => store.deletePart(id)}
@@ -535,6 +537,8 @@
         onToggleActiveOnly={() => store.toggleActiveOnlyFilter()}
         tagFilter={store.tagFilter}
         onTagFilterChange={(tags) => store.setTagFilter(tags)}
+        showRoleColors={store.showRoleColors}
+        onToggleRoleColors={() => store.setShowRoleColors(!store.showRoleColors)}
         groups={store.groups}
         groupFilter={store.groupFilter}
         onGroupFilter={(groupId) => store.setGroupFilter(groupId)}

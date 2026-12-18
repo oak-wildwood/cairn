@@ -134,3 +134,10 @@ describe("initial state at import", () => {
     expect(store.hasActiveFilter).toBe(false);
   });
 });
+
+describe("role colours switch at load", () => {
+  it("starts off, so parts' own colours show", async () => {
+    const store = await freshStore();
+    expect(store.showRoleColors).toBe(false);
+  });
+});

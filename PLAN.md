@@ -132,6 +132,11 @@ export interface Part {
                              // months. Split out from `status` (schemaVersion 2)
                              // because the two are orthogonal and a single free-text
                              // field couldn't express "active and witnessed" at once
+  color: string | null;     // a colour the person chose, "#rrggbb", or null for the
+                             // role's. Replaces the role accent on this node only;
+                             // the legend's "Role colours" switch (view state, not
+                             // saved) puts the role coding back for the whole map.
+                             // Optional in storage: older parts load as null.
   clinicianNotes: ClinicianNotes; // "get to know this part" answers, edited
                              // through a one-question-at-a-time wizard rather
                              // than the modal: perceivedAge, ageWhenStarted,

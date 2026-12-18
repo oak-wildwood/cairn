@@ -610,3 +610,61 @@ describe("connectionsFor", () => {
     expect(store.connectionsFor("missing")).toEqual([]);
   });
 });
+
+describe("role colours switch", () => {
+  function draft(color: string | null) {
+    const { id: _id, ...rest } = makePart({ color });
+    return rest;
+  }
+
+  it("starts off, and turns on and off", () => {
+    expect(store.showRoleColors).toBe(false);
+    store.setShowRoleColors(true);
+    expect(store.showRoleColors).toBe(true);
+    store.setShowRoleColors(false);
+    expect(store.showRoleColors).toBe(false);
+  });
+
+  it("turns off when a part is added with a colour, so the colour shows", () => {
+    store.setShowRoleColors(true);
+    store.addPart(draft(null));
+    expect(store.showRoleColors).toBe(true);
+    store.addPart(draft("#5cc8b0"));
+    expect(store.showRoleColors).toBe(false);
+  });
+
+  it("turns off when an edit gives a part a new colour, and only then", () => {
+    store.parts = [makePart({ id: "a", color: "#5cc8b0" })];
+    store.setShowRoleColors(true);
+    store.updatePart("a", draft("#5cc8b0"));
+    expect(store.showRoleColors).toBe(true);
+    store.updatePart("a", draft(null));
+    expect(store.showRoleColors).toBe(true);
+    store.updatePart("a", draft("#f08a7e"));
+    expect(store.showRoleColors).toBe(false);
+    expect(store.parts[0].color).toBe("#f08a7e");
+  });
+
+  it("compares against the part being edited, not another one", () => {
+    store.parts = [makePart({ id: "a", color: "#f08a7e" }), makePart({ id: "b", color: "#5cc8b0" })];
+    store.setShowRoleColors(true);
+    // "b" keeps its own colour; "a" having this colour is irrelevant.
+    store.updatePart("b", draft("#5cc8b0"));
+    expect(store.showRoleColors).toBe(true);
+  });
+
+  it("ignores an edit to a part that isn't there", () => {
+    store.parts = [makePart({ id: "a" })];
+    expect(() => store.updatePart("missing", draft("#5cc8b0"))).not.toThrow();
+    expect(store.parts.map((part) => part.id)).toEqual(["a"]);
+  });
+
+  it("resets when the map is cleared or replaced", () => {
+    store.setShowRoleColors(true);
+    store.startFresh("");
+    expect(store.showRoleColors).toBe(false);
+    store.setShowRoleColors(true);
+    store.replaceAll([], [], "", []);
+    expect(store.showRoleColors).toBe(false);
+  });
+});

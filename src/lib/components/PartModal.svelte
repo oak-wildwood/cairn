@@ -3,6 +3,8 @@
   import BlendedScale from "./BlendedScale.svelte";
   import { untrack } from "svelte";
   import FeelingsMultiSelect from "./FeelingsMultiSelect.svelte";
+  import PartColorPicker from "./PartColorPicker.svelte";
+  import { ROLES } from "../theme";
   import { feelingCounts } from "../feelings";
   import type { Part, PartDraft, PartRole } from "../types";
 
@@ -50,6 +52,7 @@
   let role = $state<PartRole | "">(initial?.role ?? "unknown");
   let status = $state(initial?.status ?? "");
   let active = $state(initial?.active ?? true);
+  let color = $state<string | null>(initial?.color ?? null);
   let blended = $state<number | null>(initial?.blended ?? null);
 
   /**
@@ -191,6 +194,7 @@
       burden: burden.trim(),
       origins: origins.trim(),
       notes: notes.trim(),
+      color,
       // Edited through their own wizard, not this form, so carried through
       // untouched.
       clinicianNotes: part?.clinicianNotes ?? emptyClinicianNotes(),
@@ -232,6 +236,15 @@
             {/each}
           </select>
         </p>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Colour</span>
+        <PartColorPicker
+          value={color}
+          onchange={(next) => (color = next)}
+          roleAccent={ROLES[role === "" ? "unknown" : role].accent}
+        />
       </div>
 
       <p class="field checkbox-field">

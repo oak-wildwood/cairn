@@ -153,6 +153,38 @@ export const ROLES: Readonly<Record<PartRole, RoleTokens>> = {
   },
 };
 
+/**
+ * DERIVED: the source design colours every part by its role. These are the
+ * swatches offered when someone gives a part a colour of their own. Chosen
+ * to sit well on the night background at the same brightness as the role
+ * accents, and spread round the wheel so ten parts can all look different.
+ * Any other colour can still be picked with the custom picker; these are
+ * just good starting points.
+ */
+export const PART_COLOR_SWATCHES: readonly { readonly color: string; readonly label: string }[] = [
+  { color: "#f08a7e", label: "Coral" },
+  { color: "#e8b04b", label: "Amber" },
+  { color: "#e3d56f", label: "Lemon" },
+  { color: "#9ed46b", label: "Lime" },
+  { color: "#5cc8b0", label: "Teal" },
+  { color: "#6eb6f0", label: "Sky" },
+  { color: "#8c8cf0", label: "Indigo" },
+  { color: "#b98af0", label: "Violet" },
+  { color: "#f08ac0", label: "Rose" },
+  { color: "#c8ccd8", label: "Silver" },
+];
+
+/**
+ * DERIVED: how far a personal colour is mixed toward the node's fill for a
+ * low-definition ("emerging" / "unwitnessed") part, standing in for the
+ * hand-picked `accentMuted` each role has. Those darken their accent's red
+ * channel by 16-18% of the way to the fill (manager #8FA3E3 to #7C8BC4,
+ * firefighter #E38F6B to #C1876E), so 0.17 dims a personal colour by about
+ * as much. The roles also desaturate a little; a plain mix doesn't, which
+ * keeps a chosen colour recognisable.
+ */
+export const PART_COLOR_MUTE = 0.17;
+
 /** Only the three sector roles get a nebula wash and an edge caption. */
 export const SECTOR_ROLES: readonly SectorRole[] = [
   "manager",

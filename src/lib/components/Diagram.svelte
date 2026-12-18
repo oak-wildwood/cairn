@@ -82,6 +82,8 @@
      * gesture it would be mistaken for.
      */
     editable?: boolean;
+    /** Draw every part in its role's colour, ignoring colours of their own. */
+    roleColors?: boolean;
     /** How blended ratings are drawn on the parts. */
     blendedStyle?: BlendedStyle;
     /**
@@ -114,6 +116,7 @@
     groupFilter = null,
     highlightGroupId = null,
     editable = true,
+    roleColors = false,
     blendedStyle = "tide",
     element = $bindable(null),
   }: Props = $props();
@@ -962,6 +965,7 @@
           dropTarget={dropTargetId === part.id}
           drawing={drawing !== null}
           {editable}
+          {roleColors}
           {blendedStyle}
           onconnectstart={startConnection}
           {onselect}

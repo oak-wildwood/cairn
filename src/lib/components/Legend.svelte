@@ -2,6 +2,7 @@
   import FeelingsMultiSelect from "./FeelingsMultiSelect.svelte";
   import GroupsFilter from "./GroupsFilter.svelte";
   import { feelingCounts } from "../feelings";
+  import { hasPersonalColors } from "../partColor";
   import { ROLES, SECTOR_ROLES } from "../theme";
   import type { Part, PartGroup, SectorRole } from "../types";
 
@@ -20,6 +21,9 @@
     tagFilter?: readonly string[];
     /** Replaces the whole tag selection. */
     onTagFilterChange?: (tags: string[]) => void;
+    /** Whether the map is in role colours rather than parts' own. */
+    showRoleColors?: boolean;
+    onToggleRoleColors?: () => void;
     groups?: readonly PartGroup[];
     /** A `PartGroup.id`, or null for no group filter. */
     groupFilter?: string | null;
@@ -37,6 +41,8 @@
     onToggleActiveOnly,
     tagFilter = [],
     onTagFilterChange,
+    showRoleColors = false,
+    onToggleRoleColors,
     groups = [],
     groupFilter = null,
     onGroupFilter,
@@ -44,6 +50,9 @@
     onCreateGroup,
     onHighlightGroup,
   }: Props = $props();
+
+  /** The switch only means something once a part has a colour of its own. */
+  const showColorSwitch = $derived(hasPersonalColors(parts));
 
   const counts = $derived(
     SECTOR_ROLES.reduce<Record<SectorRole, number>>(
@@ -220,6 +229,22 @@
     onCreate={() => onCreateGroup?.()}
     onHighlight={(groupId) => onHighlightGroup?.(groupId)}
   />
+  {#if showColorSwitch}
+    <span class="divider" aria-hidden="true"></span>
+    <!-- Not a filter: every part stays on screen. It changes how they are
+         coloured, so it sits apart from the filters above. -->
+    <button
+      type="button"
+      class="pill toggle"
+      class:active={showRoleColors}
+      aria-pressed={showRoleColors}
+      title="Show every part in its role's colour"
+      onclick={() => onToggleRoleColors?.()}
+    >
+      <span class="check" aria-hidden="true">{showRoleColors ? "✓" : ""}</span>
+      Role colours
+    </button>
+  {/if}
 </div>
 
 <style>

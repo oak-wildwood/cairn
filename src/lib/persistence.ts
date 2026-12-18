@@ -1,5 +1,6 @@
 import { readClinicianNotes } from "./clinicianNotes";
 import { connectionEdgeKey, isBlendedRating } from "./layout";
+import { isPartColor } from "./partColor";
 import { GROUP_COLORS } from "./theme";
 import { SCHEMA_VERSION, SELF_ID } from "./types";
 import type {
@@ -72,7 +73,10 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
     // Absent on parts saved before it existed; see `StoredPart`.
     readClinicianNotes(part.clinicianNotes) !== null &&
     (part.x === null || typeof part.x === "number") &&
-    (part.y === null || typeof part.y === "number")
+    (part.y === null || typeof part.y === "number") &&
+    // Absent on every part saved before personal colours existed; filled in
+    // as null by `withPartDefaults`. Present, it must be a real colour.
+    (part.color === undefined || part.color === null || isPartColor(part.color))
   );
 }
 
@@ -87,11 +91,14 @@ function isPartShapeWithoutActive(part: Record<string, unknown>): boolean {
  * - `blended`: absent reads as "not rated", null.
  * - `clinicianNotes`: absent, or missing single answers (as one saved by
  *   hand may be), reads as "not answered yet" for each missing answer.
+ * - `color`: absent reads as "keep the role's colour", null; a valid one is
+ *   lowercased, the shape the picker and the swatches use.
  */
-type StoredPart = Omit<Part, "burden" | "blended" | "clinicianNotes"> & {
+type StoredPart = Omit<Part, "burden" | "blended" | "clinicianNotes" | "color"> & {
   burden?: string;
   blended?: number | null;
   clinicianNotes?: unknown;
+  color?: string | null;
 };
 
 /** A `PersistedState` whose parts may predate the fields above. */
@@ -243,6 +250,7 @@ function withPartDefaults(state: StoredState): PersistedState {
       burden: part.burden ?? "",
       blended: part.blended ?? null,
       clinicianNotes: readClinicianNotes(part.clinicianNotes) as ClinicianNotes,
+      color: part.color ? part.color.toLowerCase() : null,
     })),
   };
 }

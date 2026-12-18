@@ -24,6 +24,7 @@
   } from "../theme";
   import type { Part, PartGroup, Point } from "../types";
   import ActiveBadge from "./ActiveBadge.svelte";
+  import { nodeAccent } from "../partColor";
 
   interface Props {
     part: Part;
@@ -43,6 +44,8 @@
     /** False on a phone: the node can't be dragged and has no connection
      * handles. Tapping it and its active badge still work. */
     editable?: boolean;
+    /** Draw in the role's colour even if the part has one of its own. */
+    roleColors?: boolean;
     /** How the blended rating is drawn, if the part has one. */
     blendedStyle?: BlendedStyle;
     /** The groups this part belongs to, in the map's group order. */
@@ -70,6 +73,7 @@
     dropTarget,
     drawing,
     editable = true,
+    roleColors = false,
     blendedStyle = "tide",
   }: Props = $props();
 
@@ -236,7 +240,8 @@
     onselect(part.id);
   }
 
-  const tokens = $derived(ROLES[part.role]);
+  /** The role's tokens, with its accent swapped for the part's own colour if it has one. */
+  const tokens = $derived({ ...ROLES[part.role], ...nodeAccent(part, roleColors) });
 
   /**
    * "emerging" / "unwitnessed" parts are drawn low-definition: a

@@ -92,6 +92,13 @@ export interface Part {
    */
   active: boolean;
   /**
+   * A colour the person chose for this part themselves, as "#rrggbb", or
+   * null to keep its role's colour. Drawn in place of the role accent on
+   * this one node, so the map can be personal; the legend's "Role colours"
+   * switch puts the role coding back for the whole map at once.
+   */
+  color: string | null;
+  /**
    * Answers to the "get to know this part" questions, filled in through a
    * step-by-step wizard. See `clinicianNotes.ts` for the questions.
    */

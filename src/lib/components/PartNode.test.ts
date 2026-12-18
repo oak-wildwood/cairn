@@ -10,6 +10,7 @@ import {
   GROUP_HALO,
   GROUP_HALO_HOVER,
   NODE,
+  ROLES as ROLE_TOKENS,
 } from "../theme";
 import type { Part, PartGroup, PartRole } from "../types";
 import PartNode from "./PartNode.svelte";
@@ -247,5 +248,41 @@ describe("PartNode blended rating", () => {
       );
       cleanup();
     }
+  });
+});
+
+describe("PartNode personal colour", () => {
+  function strokeOf(part: Part, roleColors: boolean): string | null {
+    const { container } = render(PartNode, {
+      props: {
+        part,
+        position: { x: 0, y: 0 },
+        selected: false,
+        onselect: noop,
+        onmove: noop,
+        onconnectstart: noop,
+        ontoggleactive: noop,
+        dropTarget: false,
+        drawing: false,
+        roleColors,
+      },
+    });
+    const stroke = container.querySelector("g.node > circle")?.getAttribute("stroke") ?? null;
+    cleanup();
+    return stroke;
+  }
+
+  it("draws a part in its own colour", () => {
+    expect(strokeOf(makePart({ role: "exile", color: "#5cc8b0" }), false)).toBe("#5cc8b0");
+  });
+
+  it("draws it in its role's colour while the map shows role colours", () => {
+    expect(strokeOf(makePart({ role: "exile", color: "#5cc8b0" }), true)).toBe(
+      ROLE_TOKENS.exile.accent,
+    );
+  });
+
+  it("keeps the role colour for a part with none of its own", () => {
+    expect(strokeOf(makePart({ role: "exile", color: null }), false)).toBe(ROLE_TOKENS.exile.accent);
   });
 });
