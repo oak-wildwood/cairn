@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import { eclipseCrescent } from "../layout";
 import { makePart } from "../testParts";
+import { BLENDED_ECLIPSE, SELF } from "../theme";
 import type { Part, PartRole } from "../types";
 import PartNode from "./PartNode.svelte";
 
@@ -87,7 +89,7 @@ describe("PartNode stroke dash", () => {
   });
 });
 
-describe("PartNode blended badge", () => {
+describe("PartNode blended eclipse", () => {
   function renderBlended(blended: number | null): HTMLElement {
     const { container } = render(PartNode, {
       props: {
@@ -105,17 +107,28 @@ describe("PartNode blended badge", () => {
     return container;
   }
 
-  it("shows the rating as a number on the node, and says it", () => {
+  it("draws the rating as an eclipse of Self's gold, with no number, and says it", () => {
     const container = renderBlended(7);
-    expect(container.querySelector(".blended-badge text")?.textContent).toBe("7");
+    const eclipse = container.querySelector(".blended-eclipse");
+    expect(eclipse?.querySelector("text")).toBeNull();
+    expect(eclipse?.querySelector("path.crescent")?.getAttribute("d")).toBe(
+      eclipseCrescent(7, BLENDED_ECLIPSE.radius),
+    );
+    expect(eclipse?.querySelector("path.crescent")?.getAttribute("fill")).toBe(SELF.stroke);
     expect(container.querySelector("g.node")?.getAttribute("aria-label")).toBe(
       "The Fixer, manager, blended 7 of 10",
     );
   });
 
+  it("leaves only the gold rim when fully blended", () => {
+    const eclipse = renderBlended(10).querySelector(".blended-eclipse");
+    expect(eclipse?.querySelector("path.crescent")).toBeNull();
+    expect(eclipse?.querySelector("circle")?.getAttribute("stroke")).toBe(SELF.stroke);
+  });
+
   it("shows nothing for an unrated part", () => {
     const container = renderBlended(null);
-    expect(container.querySelector(".blended-badge")).toBeNull();
+    expect(container.querySelector(".blended-eclipse")).toBeNull();
     expect(container.querySelector("g.node")?.getAttribute("aria-label")).toBe(
       "The Fixer, manager",
     );

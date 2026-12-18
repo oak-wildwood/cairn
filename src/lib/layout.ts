@@ -410,6 +410,54 @@ export function isBlendedRating(value: unknown): value is number {
   );
 }
 
+/**
+ * The lit crescent of the blended eclipse, as an SVG path centred on the
+ * origin: a disc of `radius` with an equal disc offset to its right taken
+ * out of it. The offset is chosen so the covered share of the disc's *area*
+ * is `blended / 10`, so a 5 really is half hidden and every step looks like
+ * the same amount more. At 10 nothing is lit and this returns null; the
+ * rim drawn round the disc is what's left.
+ */
+export function eclipseCrescent(blended: number, radius: number): string | null {
+  const covered = blended / BLENDED_MAX;
+  if (covered >= 1) return null;
+  const offset = eclipseOffset(covered, radius);
+  const halfChord = Math.sqrt(radius * radius - (offset * offset) / 4);
+  const x = offset / 2;
+  const r = radius;
+  // Round the lit side of the disc from the top crossing to the bottom one,
+  // then back up the inner edge of the passing disc.
+  return [
+    `M ${x} ${-halfChord}`,
+    `A ${r} ${r} 0 1 0 ${x} ${halfChord}`,
+    `A ${r} ${r} 0 0 1 ${x} ${-halfChord}`,
+    "Z",
+  ].join(" ");
+}
+
+/**
+ * How far apart two equal discs' centres are when they overlap by `covered`
+ * of one disc's area. Overlap shrinks as they separate, so this bisects
+ * between touching-centres (all covered) and touching-edges (none).
+ */
+export function eclipseOffset(covered: number, radius: number): number {
+  const overlap = (distance: number): number => {
+    const half = distance / 2;
+    const lens =
+      2 * radius * radius * Math.acos(half / radius) -
+      half * Math.sqrt(4 * radius * radius - distance * distance);
+    return lens / (Math.PI * radius * radius);
+  };
+  let near = 0;
+  let far = 2 * radius;
+  for (let step = 0; step < 40; step += 1) {
+    const middle = (near + far) / 2;
+    if (overlap(middle) > covered) near = middle;
+    else far = middle;
+  }
+  return (near + far) / 2;
+}
+
 /** "7 of 10", or null for a part that hasn't been rated. */
 export function blendedLabel(blended: number | null): string | null {
   return blended === null ? null : `${blended} of ${BLENDED_MAX}`;

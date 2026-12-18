@@ -313,19 +313,25 @@ export const ACTIVE_TOGGLE = {
 
 /**
  * DERIVED: no equivalent in the source design. The "how blended" rating,
- * shown as a small numbered disc on the node's lower-left — the mirror of
- * the active badge's lower-right, so the two quick-glance marks pair up and
- * neither lands on a connection handle at the four cardinal points. Drawn in
- * the role accent like the active badge, and a touch larger so a two-digit
- * "10" still fits inside it. Absent while a part is unrated: an empty disc
- * would read as a rating of zero, which the scale doesn't have.
+ * drawn as an eclipse: a small disc of Self's gold on the node's lower-left,
+ * with the part's own dark disc passing across it. The more blended the
+ * part, the more of Self's light it covers; at 10 only a thin gold rim is
+ * left. That is the IFS sense of blending, a part standing in front of
+ * Self. Gold is Self's colour everywhere else on the map, so here too it
+ * means Self, not anything about the part.
+ *
+ * It sits where the active badge's mirror would be, lower-left, so the two
+ * quick-glance marks pair up and neither lands on a connection handle at the
+ * four cardinal points. The exact number is in the panel and the node's
+ * aria-label; the eclipse is for reading the map at a glance. Absent while
+ * a part is unrated, since an uncovered disc would read as a rating.
  */
-export const BLENDED_BADGE = {
+export const BLENDED_ECLIPSE = {
   bearingDeg: 225,
   radius: 8.5,
-  strokeWidth: 1.3,
-  fontSize: 9.5,
-  fontWeight: 700,
+  /** The gold rim round the whole disc, so a full eclipse still reads. */
+  rimWidth: 1.2,
+  rimOpacity: 0.75,
 } as const;
 
 /* -------------------------------------------------------------------------- */

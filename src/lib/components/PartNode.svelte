@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     blendedLabel,
+    eclipseCrescent,
     nodeStrokeDashArray,
     partCaption,
     polarToPoint,
@@ -8,11 +9,12 @@
   } from "../layout";
   import {
     ACTIVE_TOGGLE,
-    BLENDED_BADGE,
+    BLENDED_ECLIPSE,
     HANDLE,
     isLowDefinition,
     NODE,
     ROLES,
+    SELF,
   } from "../theme";
   import type { Part, Point } from "../types";
   import ActiveBadge from "./ActiveBadge.svelte";
@@ -78,8 +80,8 @@
    */
   const ACTIVE_TOGGLE_POSITION = polarToPoint(135, NODE.radius);
 
-  /** The blended badge mirrors the active toggle across the node. */
-  const BLENDED_BADGE_POSITION = polarToPoint(BLENDED_BADGE.bearingDeg, NODE.radius);
+  /** The blended eclipse mirrors the active toggle across the node. */
+  const ECLIPSE_POSITION = polarToPoint(BLENDED_ECLIPSE.bearingDeg, NODE.radius);
 
   function handleConnectStart(event: PointerEvent): void {
     if (event.button !== 0) return;
@@ -361,28 +363,26 @@
   {/if}
 
   {#if part.blended !== null}
+    {@const crescent = eclipseCrescent(part.blended, BLENDED_ECLIPSE.radius)}
     <!-- Read-only on the map; rated from the detail panel or the modal. Its
          number is in the node's own aria-label, so this is hidden from
          assistive technology rather than read twice. -->
     <g
-      class="blended-badge"
-      transform="translate({BLENDED_BADGE_POSITION.x}, {BLENDED_BADGE_POSITION.y})"
+      class="blended-eclipse"
+      transform="translate({ECLIPSE_POSITION.x}, {ECLIPSE_POSITION.y})"
       aria-hidden="true"
     >
       <title>Blended {blended}</title>
       <circle
-        r={BLENDED_BADGE.radius}
+        r={BLENDED_ECLIPSE.radius}
         fill={tokens.nodeFill}
-        stroke={tokens.accent}
-        stroke-width={BLENDED_BADGE.strokeWidth}
+        stroke={SELF.stroke}
+        stroke-width={BLENDED_ECLIPSE.rimWidth}
+        stroke-opacity={BLENDED_ECLIPSE.rimOpacity}
       />
-      <text
-        y={BLENDED_BADGE.fontSize * 0.36}
-        fill={tokens.accent}
-        font-size={BLENDED_BADGE.fontSize}
-        font-weight={BLENDED_BADGE.fontWeight}
-        text-anchor="middle">{part.blended}</text
-      >
+      {#if crescent !== null}
+        <path class="crescent" d={crescent} fill={SELF.stroke} />
+      {/if}
     </g>
   {/if}
 
@@ -448,7 +448,7 @@
     cursor: pointer;
   }
 
-  .blended-badge {
+  .blended-eclipse {
     pointer-events: none;
   }
 

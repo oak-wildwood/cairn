@@ -5,6 +5,8 @@ import {
   BLENDED_MIN,
   BLENDED_STEPS,
   blendedLabel,
+  eclipseCrescent,
+  eclipseOffset,
   isBlendedRating,
   computeLayout,
   computeViewBox,
@@ -257,6 +259,51 @@ describe("partCaption", () => {
     expect(partCaption({ role: "manager", status: "   ", active: false })).toBe(
       "manager",
     );
+  });
+});
+
+describe("blended eclipse", () => {
+  const r = 8.5;
+  /** Share of one disc covered by an equal disc `d` away, worked out directly. */
+  function coveredShare(d: number): number {
+    const lens = 2 * r * r * Math.acos(d / (2 * r)) - (d / 2) * Math.sqrt(4 * r * r - d * d);
+    return lens / (Math.PI * r * r);
+  }
+
+  it("covers the share of the disc's area the rating asks for", () => {
+    for (const covered of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+      expect(coveredShare(eclipseOffset(covered, r))).toBeCloseTo(covered, 6);
+    }
+  });
+
+  it("moves the passing disc closer the more is covered", () => {
+    const offsets = [0.1, 0.5, 0.9].map((covered) => eclipseOffset(covered, r));
+    expect(offsets[0]).toBeGreaterThan(offsets[1]);
+    expect(offsets[1]).toBeGreaterThan(offsets[2]);
+    expect(offsets[0]).toBeLessThan(2 * r);
+    expect(offsets[2]).toBeGreaterThan(0);
+  });
+
+  it("draws the lit crescent between the two crossings of the discs", () => {
+    const d = eclipseOffset(0.5, r);
+    const h = Math.sqrt(r * r - (d * d) / 4);
+    const path = eclipseCrescent(5, r);
+    expect(path).toBe(
+      `M ${d / 2} ${-h} A ${r} ${r} 0 1 0 ${d / 2} ${h} A ${r} ${r} 0 0 1 ${d / 2} ${-h} Z`,
+    );
+  });
+
+  it("lights less of the disc as the rating rises", () => {
+    // The crossings sit at x = offset / 2: further left means a thinner crescent.
+    const crossingX = (blended: number): number =>
+      Number(eclipseCrescent(blended, r)?.split(" ")[1]);
+    expect(crossingX(1)).toBeGreaterThan(crossingX(5));
+    expect(crossingX(5)).toBeGreaterThan(crossingX(9));
+  });
+
+  it("lights nothing at 10", () => {
+    expect(eclipseCrescent(10, r)).toBeNull();
+    expect(eclipseCrescent(9, r)).not.toBeNull();
   });
 });
 
