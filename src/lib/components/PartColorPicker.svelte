@@ -5,6 +5,12 @@
    * swatches are starting points, and the last option opens the browser's
    * own picker for any colour at all. That picker always reports a lowercase
    * "#rrggbb", which is exactly the shape a part's colour is saved in.
+   *
+   * With no colour of its own yet, the custom picker opens on the role's
+   * accent. A colour input only reports a change, so whatever it opens on is
+   * the one colour it can't pick; that should be a colour nobody needs to pick
+   * there, and the role colour already has its own option. White, the old
+   * starting point, was one people might well want.
    */
   import { PART_COLOR_SWATCHES } from "../theme";
 
@@ -53,7 +59,7 @@
     <input
       type="color"
       aria-label="Any colour"
-      value={custom ?? "#ffffff"}
+      value={custom ?? roleAccent.toLowerCase()}
       onchange={(event) => onchange(event.currentTarget.value)}
     />
     <span
@@ -137,13 +143,13 @@
   .option:not(.role):has(input:checked) .dot,
   .custom .dot.picked {
     box-shadow:
-      0 0 0 2px #12141f,
+      0 0 0 2px var(--surface-raised),
       0 0 0 4px var(--text-bright);
   }
 
   .option:has(input:focus-visible) .dot {
     box-shadow:
-      0 0 0 2px #12141f,
+      0 0 0 2px var(--surface-raised),
       0 0 0 4px var(--focus-ring);
   }
 </style>

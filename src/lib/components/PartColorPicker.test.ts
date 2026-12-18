@@ -41,6 +41,14 @@ describe("PartColorPicker", () => {
     expect(onchange).toHaveBeenCalledWith("#abcdef");
   });
 
+  it("can pick white from the custom picker, which it does not open on", async () => {
+    const { getByLabelText, onchange } = renderPicker(null);
+    const custom = getByLabelText("Any colour") as HTMLInputElement;
+    expect(custom.value).toBe("#8fa3e3");
+    await fireEvent.change(custom, { target: { value: "#ffffff" } });
+    expect(onchange).toHaveBeenCalledWith("#ffffff");
+  });
+
   it("shows a custom colour on the custom picker, not on a swatch", () => {
     const { getByLabelText, getAllByRole } = renderPicker("#abcdef");
     expect((getByLabelText("Any colour") as HTMLInputElement).value).toBe("#abcdef");
