@@ -61,3 +61,25 @@ describe("PartDetailPanel's active toggle", () => {
     );
   });
 });
+
+describe("PartDetailPanel's burden", () => {
+  it("lists Burden straight after Fears, with its text", () => {
+    const { container } = renderPanel(
+      makePart({ fears: "Being left", burden: "Too much\nNot enough" }),
+    );
+    const terms = [...container.querySelectorAll(".fields dt")].map((dt) => dt.textContent);
+    expect(terms.indexOf("Burden")).toBe(terms.indexOf("Fears") + 1);
+    const dd = [...container.querySelectorAll(".fields dt")]
+      .find((dt) => dt.textContent === "Burden")
+      ?.nextElementSibling;
+    expect(dd?.textContent?.trim()).toBe("Too much\nNot enough");
+  });
+
+  it("says nothing is recorded when the burden is empty", () => {
+    const { container } = renderPanel(makePart({ burden: "  " }));
+    const dd = [...container.querySelectorAll(".fields dt")]
+      .find((dt) => dt.textContent === "Burden")
+      ?.nextElementSibling;
+    expect(dd?.textContent?.trim()).toBe("Not recorded yet");
+  });
+});

@@ -216,6 +216,32 @@ describe("parseMap", () => {
     });
   });
 
+  describe("burden", () => {
+    it("reads a part saved before burden existed as having none recorded", () => {
+      const { burden: _burden, ...withoutBurden } = makePart({ id: "a" });
+      const result = parseMap(JSON.stringify(emptyState({ parts: [withoutBurden as never] })));
+      expect(result?.parts[0].burden).toBe("");
+    });
+
+    it("keeps a recorded burden, line breaks and all", () => {
+      const state = emptyState({ parts: [makePart({ id: "a", burden: "Too much\nNot enough" })] });
+      expect(parseMap(JSON.stringify(state))?.parts[0].burden).toBe("Too much\nNot enough");
+    });
+
+    it("rejects a burden that isn't a string", () => {
+      const state = emptyState({ parts: [{ ...makePart(), burden: 3 as never }] });
+      expect(parseMap(JSON.stringify(state))).toBeNull();
+    });
+
+    it("gives a migrated schema-1 part an empty burden", () => {
+      const { burden: _burden, ...legacy } = makeLegacyPart({ id: "a" });
+      const result = parseMap(
+        JSON.stringify({ schemaVersion: 1, parts: [legacy], connections: [] }),
+      );
+      expect(result?.parts[0].burden).toBe("");
+    });
+  });
+
   describe("groups", () => {
     it("accepts a map with no groups field, as every older blob is", () => {
       const result = parseMap(JSON.stringify(validState()));

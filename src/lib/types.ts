@@ -48,7 +48,7 @@ export interface Point {
 /**
  * The field list is taken from IFS practitioner worksheets rather than invented:
  * name, role, description, feelings, body location, trigger, positive intention,
- * fears, origins, notes.
+ * fears, origins, notes. `burden` was added later, alongside fears.
  */
 export interface Part {
   id: string;
@@ -61,6 +61,15 @@ export interface Part {
   trigger: string;
   positiveIntention: string;
   fears: string;
+  /**
+   * What the part carries that isn't its own: beliefs, emotions or
+   * sensations it took on, often from a painful experience ("I'm too much",
+   * a weight in the chest). Multi-line free text. Most often filled in for
+   * exiles, but not role-locked: protectors carry burdens too. Separate from
+   * `origins`, which is when and how the part formed rather than what it
+   * holds.
+   */
+  burden: string;
   origins: string;
   notes: string;
   /**
