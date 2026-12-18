@@ -513,6 +513,31 @@ describe("haloLabel", () => {
   });
 });
 
+describe("haloLabel geometry", () => {
+  const t = GROUP_TOOLTIP;
+
+  it("sizes the box from the longest name, plus the dot, its gap and the padding", () => {
+    const glyph = t.fontSize * NODE.glyphWidthRatio * 1.1;
+    const label = haloLabel([
+      makeGroup({ id: "g1", name: "Ab" }),
+      makeGroup({ id: "g2", name: "Abcdefghij" }),
+    ]);
+    if (!label) throw new Error("expected a label");
+    expect(label.width).toBeCloseTo(t.padX * 2 + t.dotRadius * 2 + t.dotGap + 10 * glyph);
+  });
+
+  it("centres each row's text in its line", () => {
+    const label = haloLabel([makeGroup({ id: "g1" }), makeGroup({ id: "g2" })]);
+    if (!label) throw new Error("expected a label");
+    label.rows.forEach((row, index) => {
+      const lineMiddle = label.y + t.padY + index * t.lineHeight + t.lineHeight / 2;
+      // A baseline a third of the type size below the line's middle centres
+      // the cap height on it.
+      expect(row.y).toBeCloseTo(lineMiddle + t.fontSize * 0.35);
+    });
+  });
+});
+
 describe("haloEmphasis", () => {
   const normal = { opacity: GROUP_HALO.opacity, width: GROUP_HALO.ringWidth };
 
