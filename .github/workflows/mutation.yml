@@ -37,10 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # 22, not the 20 that ci.yml uses: StrykerJS refuses to start below it.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -53,7 +53,7 @@ jobs:
       # and save are split because actions/cache only saves on success, and a
       # run that falls below thresholds.break still has results worth keeping.
       - name: Restore incremental results
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: reports/stryker-incremental.json
           key: stryker-incremental-${{ github.ref_name }}-${{ github.run_id }}
@@ -69,7 +69,7 @@ jobs:
 
       - name: Save incremental results
         if: always() && hashFiles('reports/stryker-incremental.json') != ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: reports/stryker-incremental.json
           key: stryker-incremental-${{ github.ref_name }}-${{ github.run_id }}
@@ -92,7 +92,7 @@ jobs:
 
       - name: Upload HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mutation-report
           path: reports/mutation/
